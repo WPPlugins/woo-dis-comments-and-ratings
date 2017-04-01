@@ -35,10 +35,15 @@ function woodis_new_product_tab_content() {
     wp_enqueue_script('disqus_embed','http://'.$disqus_shortname.'.disqus.com/embed.js');
     echo '<div id="disqus_thread"></div>
     <script type="text/javascript">
+        var disqus_config = function () {
+        this.page.url = "'.get_permalink($post->ID).'";
+        this.page.identifier = "'.$disqus_shortname.'-'.get_the_ID().'";
+        this.page.title = "'.get_the_title($post->ID).'";
+        };
         var disqus_shortname = "'.$disqus_shortname.'";
-        var disqus_title = "'.$post->post_title.'";
+        var disqus_title = "'.get_the_title($post->ID).'";
         var disqus_url = "'.get_permalink($post->ID).'";
-        var disqus_identifier = "'.$disqus_shortname.'-'.$post->ID.'";
+        var disqus_identifier = "'.$disqus_shortname.'-'.get_the_ID().'";
     </script>';
   }
 }
