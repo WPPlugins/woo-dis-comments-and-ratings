@@ -32,7 +32,7 @@ function woodis_new_product_tab_content() {
   // The new tab content
   if (get_option('disqus_active') === '0'){ return false; }else{
     $disqus_shortname = strtolower( get_option('disqus_forum_url') );
-    wp_enqueue_script('disqus_embed','http://'.$disqus_shortname.'.disqus.com/embed.js');
+    wp_enqueue_script('disqus_embed','//'.$disqus_shortname.'.disqus.com/embed.js');
     echo '<div id="disqus_thread"></div>
     <script type="text/javascript">
         var disqus_config = function () {

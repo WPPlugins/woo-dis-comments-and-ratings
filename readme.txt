@@ -5,9 +5,9 @@ Contributors: zamartz
 Donate link: http://bt.zamartz.com/woodisext
 Tags: woocommerce, disqus, comments, ratings, zamartz
 Requires at least: 4.0.0
-Tested up to: 4.8.2
+Tested up to: 4.9.4
 Requires WooCommerce at least: 2.5.0
-Tested WooCommerce up to: 3.2.1
+Tested WooCommerce up to: 3.3.0
 Stable Tag: trunk
 
 == Description ==
@@ -91,6 +91,10 @@ Make sure that a "Reviews" tab has been added to your WooCommerce Theme Template
 = 1.0.7 =
 
 * Plugin URL Correction
+
+= 1.1.0 =
+
+* Update to HTTP call to HTTPS when needed
 
 == Upgrade Notice ==
 
