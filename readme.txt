@@ -88,6 +88,10 @@ Make sure that a "Reviews" tab has been added to your WooCommerce Theme Template
 
 * File Versioning Updates
 
+= 1.0.7 =
+
+* Plugin URL Correction
+
 == Upgrade Notice ==
 
 Original Version No Upfrade Required
