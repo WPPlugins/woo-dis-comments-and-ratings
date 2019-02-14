@@ -5,7 +5,14 @@ function disqus_woodis_override_tabs($tabs){
         remove_filter( 'comments_template', 'dsq_comments_template' );
         add_filter('comments_template', 'dsq_comments_template',90);
     }else{
-
+      //removes current tab
+        unset($tabs['reviews']);
+        // Adds the new tab content
+        $tabs['reviews'] = array(
+            'title'     => __( 'Reviews', 'woocommerce' ),
+            'priority'  => 50,
+            'callback'  => 'woodis_new_product_tab_content'
+        );
     }
     return $tabs;
 }
@@ -18,6 +25,8 @@ function block_woodis_disqus() {
 
       }
 }
+
+
 // Add New Tab For Disqus
 function woodis_new_product_tab( $tabs ) {
     // Adds the new tab
@@ -53,7 +62,7 @@ if (has_filter( 'comments_template')){
   if(get_option( 'woocommerce_disqus_comments_and_ratings' ) == "show_disqus"){ 
     add_filter( 'woocommerce_product_tabs', 'disqus_woodis_override_tabs', 98);
   }
-  //Set to ShowrReview In Comments
+  //Set to Show Review In Comments
   if(get_option( 'woocommerce_disqus_comments_and_ratings' ) == "show_ratings"){
     remove_action('pre_comment_on_post', 'dsq_pre_comment_on_post');
     add_action( 'the_post' , 'block_woodis_disqus');
