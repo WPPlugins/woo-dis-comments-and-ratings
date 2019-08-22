@@ -4,7 +4,7 @@ function disqus_woodis_override_tabs($tabs){
     if ( has_filter( 'comments_template', 'dsq_comments_template' ) ){
         remove_filter( 'comments_template', 'dsq_comments_template' );
         add_filter('comments_template', 'dsq_comments_template',90);
-    }else{
+    }elseif (is_product()){
       //removes current tab
         unset($tabs['reviews']);
         // Adds the new tab content

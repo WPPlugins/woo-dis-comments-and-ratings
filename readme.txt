@@ -5,9 +5,9 @@ Contributors: zamartz
 Donate link: http://bt.zamartz.com/woodisext
 Tags: woocommerce, disqus, comments, ratings, zamartz
 Requires at least: 4.0.0
-Tested up to: 5.0.3
+Tested up to: 5.2.2
 Requires WooCommerce at least: 2.5.0
-Tested WooCommerce up to: 3.5.4
+Tested WooCommerce up to: 3.7.0
 Stable Tag: trunk
 
 == Description ==
@@ -99,6 +99,10 @@ Make sure that a "Reviews" tab has been added to your WooCommerce Theme Template
 = 1.1.1 =
 
 * Update for free version hide toggel
+
+= 1.1.2 =
+
+* Removed douple call on post pages of discus primary JS
 
 == Upgrade Notice ==
 
