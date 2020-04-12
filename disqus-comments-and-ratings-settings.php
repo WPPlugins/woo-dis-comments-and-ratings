@@ -57,7 +57,10 @@ function woodis_new_product_tab_content() {
   }
 }
 //check if comments enabled on product
-if (has_filter( 'comments_template')){
+
+if (has_filter( 'comments_template')|| WP_Comment){
+  //prevent normal disqus from enqueuing
+  remove_action('wp_enqueue_scripts', 'enqueue_comment_embed');
   //Set For Show Disqus In Comments
   if(get_option( 'woocommerce_disqus_comments_and_ratings' ) == "show_disqus"){ 
     add_filter( 'woocommerce_product_tabs', 'disqus_woodis_override_tabs', 98);
