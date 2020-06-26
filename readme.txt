@@ -4,15 +4,52 @@ Author: Zachary A. Martz
 Contributors: zamartz
 Donate link: http://bt.zamartz.com/woodisext
 Tags: woocommerce, disqus, comments, ratings, zamartz
-Requires at least: 4.0.0
-Tested up to: 5.4.0
+Requires at least: 4.2.2
+Tested up to: 5.4.2
 Requires WooCommerce at least: 2.5.0
 Tested WooCommerce up to: 4.0.1
 Stable Tag: trunk
 
 == Description ==
 
-Allows the user to choose if they want Disqus to override ratings with the disqus comments or disable disqus on product pages. Fixes Issue when Disqus is enabled and breaks WooCommerce Product Reviews.
+Rebuilt from the ground up, the WooCommerce Discus Comments and Ratings is packed with even more features.
+
+The plugin adds administrative functionality to the WooCommerce settings allowing you to target where the comment thread and comment counts can be displayed.
+
+This allows you to show how customers are conversing over your products. It is great for digital downloads and a community forum for self-service support and suggested enhancements.
+
+This adds additional functionality and support to the legacy plugin WooCommerce Disqus. Users of the legacy plugin that have a paid version of this extension will have a one click option to import their previous rules
+
+**Place the Disqus Comment Thread on Product page:**
+
+* Free = Corrects Native Disqus plugin from loading in a way that causes errors across PLP & PDP
+* ree = Add a new tab to PDP for Disqus Comment Thread to show
+* Paid = Replace Comments tab with Disqus Comment Thread
+* Paid = Add Disqus Comment Thread under the product tabs
+* Paid = Add Disqus Comment Thread under product summary
+* Paid = Custom Target where to insert Disqus Comment Thread on page
+* Paid = Import legacy plugin settings for easy activation
+
+**Show Comment count on PLP and PDP:**
+
+* Paid = Add Discus Comment Count on the PLP with default placements
+* Paid = Custom target  Discus Comment Count on the PLP
+* Paid = Add Discus Comment Count on the PDP with default placements
+* Paid = Custom target  Discus Comment Count on the PDP
+
+**Adds Network Support:**
+
+* Paid = Manage all of your sites main activation of core features from the network admin
+* Paid = Quick links from the network admin to each sites detail setting pages
+
+**Multiple Ways to Identify your post IDs:**
+
+* Wordpress Post ID (default - free)
+* Product Parent SKU (paid)
+* Variant SKU (paid)
+* Product Wordpress Slug (paid)
+
+This allows you to target how comments are rolled up and displayed from Disqus.
 
 == Installation ==
 
@@ -50,13 +87,15 @@ Make sure that a "Reviews" tab has been added to your WooCommerce Theme Template
 == Screenshots ==
 
 1. Bumber screenshot- for WooCommerce Disqus Comments and Ratings `/assets/screenshot-1.png`
-2. Admin - Default Free Version Option with API Settings Not Filled In `/assets/screenshot-2.png`
-3. Admin - When API is active field for Option for Both Disqus Comments and Ratings Shown `/assets/screenshot-3.png`
-4. Admin - API Activation Shown when all Fields are Filled In `/assets/screenshot-4.png`
-5. Admin - API Debug View, Can be shown both when Active or Inactive `/assets/screenshot-5.png`
+2. Admin WooCommerce - Shows all Active Paid & Free features for Product Deatil pages and Product List page comment count displays, includeing comment thread `/assets/screenshot-2.png`
+3. Admin ZAMARTZ - When API is active field for Option for Both Disqus Comments and Ratings Shown `/assets/screenshot-3.png`
+4. Front End - Comment count custom inserted on the PLP Product List Page `/assets/screenshot-4.png`
+5. Front End - Comment count custom inserted on the PDP Product Detail Page `/assets/screenshot-5.png`
 6. Product Page - Fix of Standard Ratings when Disqus is Active `/assets/screenshot-6.png`
 7. Product Page - Fix of Disqus Ratings when Disqus is Active `/assets/screenshot-7.png`
-8. Product Page - Advanced View when Purchased and Option for both Ratings and Disqus Comments Active `/assets/screenshot-8.png`
+8. Product Page - Option for both Ratings and Disqus Comments Active `/assets/screenshot-8.png`
+9. Product Page - Network Admin view of all your ZAMARTZ extensions to easily manage `/assets/screenshot-9.png`
+10. Product Page - Network Admin highlevel areas to mangage from one location `/assets/screenshot-10.png`
 
 == Changelog ==
 
@@ -108,6 +147,9 @@ Make sure that a "Reviews" tab has been added to your WooCommerce Theme Template
 
 * updated insertion to stop Disqus native enque and detect comments via WP_Comment
 
+= 2.0.0 =
+
+* Major upgrades the the plugin that will allow it to be stand alone or integrate with maind disqus plugin, including event more paid features like comment counts on the Product List Pages and Product Detail Pages
 
 == Upgrade Notice ==
 
