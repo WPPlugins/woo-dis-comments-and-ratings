@@ -439,7 +439,7 @@ class Wp_Woo_Dis_Comments_And_Ratings
 		global $zamartz_admin_version;
 		$path = $this->plugin_url['admin_path'] . '/zamartz/class-wp-woo-main-zamartz-admin.php';
 		$zamartz_admin_version[$this->plugin_input_prefix] =  array(
-			'version' => '2.0.0',
+			'version' => '2.0.1',
 			'path' => $path
 		);
 	}

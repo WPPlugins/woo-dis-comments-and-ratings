@@ -151,6 +151,10 @@ Make sure that a "Reviews" tab has been added to your WooCommerce Theme Template
 
 * Major upgrades the the plugin that will allow it to be stand alone or integrate with maind disqus plugin, including event more paid features like comment counts on the Product List Pages and Product Detail Pages
 
+= 2.0.1 =
+
+* Bugix for set_plugin_api_data() error
+
 == Upgrade Notice ==
 
 Original Version No Upfrade Required

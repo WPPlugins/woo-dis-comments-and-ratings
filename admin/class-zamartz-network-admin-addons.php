@@ -273,7 +273,7 @@ class Wp_Woo_Disqus_Network_Admin_Settings_Addons
                     'input_value' => $disqus_comments_toggle,
                     'additional_content' => '
                         <div class="additional-content">
-                            <a href="' . admin_url() . 'admin.php?page=wc-settings&tab=products&section=disqus_comments_ratings' . '">
+                            <a href="' . $admin_url . 'admin.php?page=wc-settings&tab=products&section=disqus_comments_ratings' . '">
                             ' . __("Configure Disqus Comments", "wp-dis-comments-and-ratings-woo") . '
                             </a>
                         </div>'
@@ -288,7 +288,7 @@ class Wp_Woo_Disqus_Network_Admin_Settings_Addons
                     'input_value' => $disqus_product_detail_toggle,
                     'additional_content' => '
                         <div class="additional-content">
-                            <a href="' . admin_url() . 'admin.php?page=wc-settings&tab=products&section=disqus_comments_ratings' . '">
+                            <a href="' . $admin_url . 'admin.php?page=wc-settings&tab=products&section=disqus_comments_ratings' . '">
                             ' . __("Configure Product Detail", "wp-dis-comments-and-ratings-woo") . '
                             </a>
                         </div>'
@@ -303,7 +303,7 @@ class Wp_Woo_Disqus_Network_Admin_Settings_Addons
                     'input_value' => $disqus_product_list_toggle,
                     'additional_content' => '
                         <div class="additional-content">
-                            <a href="' . admin_url() . 'admin.php?page=wc-settings&tab=products&section=disqus_comments_ratings' . '">
+                            <a href="' . $admin_url . 'admin.php?page=wc-settings&tab=products&section=disqus_comments_ratings' . '">
                             ' . __("Configure Product List", "wp-dis-comments-and-ratings-woo") . '
                             </a>
                         </div>'

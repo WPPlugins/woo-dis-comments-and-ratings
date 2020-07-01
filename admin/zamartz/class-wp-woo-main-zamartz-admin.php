@@ -4,7 +4,7 @@
  * Core file responsible for initializing the Zamartz admin
  *
  * @link       https://zamartz.com
- * @since      2.0.0
+ * @since      2.0.1
  * @author     Zachary Martz <zam@zamartz.com>
  * 
  */

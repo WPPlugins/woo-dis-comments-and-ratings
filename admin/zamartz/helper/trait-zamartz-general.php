@@ -207,15 +207,24 @@ trait Zamartz_General
     public function set_plugin_api_data()
     {
         $is_plugin_paid = false;
-        $domain_list = get_sites();
-        foreach ($domain_list as $domain) {
-            $blog_id = $domain->blog_id;
-            $api_license_key = get_blog_option($blog_id, $this->plugin_input_prefix . 'api_license_key');
-            $api_get_response = get_blog_option($blog_id, $this->plugin_input_prefix . 'api_get_response');
+        if (is_multisite()) {
+            $domain_list = get_sites();
+            foreach ($domain_list as $domain) {
+                $blog_id = $domain->blog_id;
+                $api_license_key = get_blog_option($blog_id, $this->plugin_input_prefix . 'api_license_key');
+                $api_get_response = get_blog_option($blog_id, $this->plugin_input_prefix . 'api_get_response');
+                //Check if current plugin is paid or free
+                if (!empty($api_license_key) && !empty($api_get_response) && isset($api_get_response->activated) && $api_get_response->activated === true) {
+                    $is_plugin_paid = true;
+                    break;
+                }
+            }
+        } else {
+            $api_license_key = get_option($this->plugin_input_prefix . 'api_license_key');
+            $api_get_response = get_option($this->plugin_input_prefix . 'api_get_response');
             //Check if current plugin is paid or free
             if (!empty($api_license_key) && !empty($api_get_response) && isset($api_get_response->activated) && $api_get_response->activated === true) {
                 $is_plugin_paid = true;
-                break;
             }
         }
         if ($is_plugin_paid === true) {
