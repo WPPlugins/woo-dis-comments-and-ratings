@@ -388,7 +388,7 @@ class Wp_Woo_Dis_Comments_And_Ratings
 	{
 		$is_deactivate  = false;
 
-		if (!$this->is_plugin_active_for_blog($this->woocommerce_plugin_path)) {
+		if (!is_network_admin() && !$this->is_plugin_active_for_blog($this->woocommerce_plugin_path)) {
 			$is_deactivate = true;
 			$this->error_message[] = $this->plugin_display_name . ' requires <a href="https://wordpress.org/plugins/woocommerce/">WooCommerce</a> 3.6 or greater to be installed and active.';
 		}
@@ -439,7 +439,7 @@ class Wp_Woo_Dis_Comments_And_Ratings
 		global $zamartz_admin_version;
 		$path = $this->plugin_url['admin_path'] . '/zamartz/class-wp-woo-main-zamartz-admin.php';
 		$zamartz_admin_version[$this->plugin_input_prefix] =  array(
-			'version' => '2.0.1',
+			'version' => '2.2.1',
 			'path' => $path
 		);
 	}
@@ -455,7 +455,9 @@ class Wp_Woo_Dis_Comments_And_Ratings
 		if (!class_exists('Wp_Woo_Main_Zamartz_Admin')) {
 			require_once $this->get_zamartz_admin_path();
 		}
-		new Wp_Woo_Main_Zamartz_Admin($this->plugin_url, $this->plugin_input_prefix);
+		$plugin_data['plugin_url'] = $this->plugin_url;
+		$plugin_data['plugin_name'] = $this->plugin_name;
+		new Wp_Woo_Main_Zamartz_Admin($plugin_data);
 
 		/**
 		 * The class responsible for adding plugin settings for Disqus comments & ratings.

@@ -59,7 +59,7 @@
 
 				$('.zamartz-wrapper').on('click', '.zamartz-paid-feature', function (e) {
 					e.preventDefault();
-					disqusComments.paid_error($(this).closest('td').find('.additional-content'));
+					disqusComments.paid_error($(this).closest('td').find('.additional-content span'));
 				});
 
 				$('.zamartz-wrapper').on('click', '.woo-disqus-auto-assign', function (e) {

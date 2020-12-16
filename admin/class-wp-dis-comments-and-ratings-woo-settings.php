@@ -183,7 +183,7 @@ class Wp_Woo_Disqus_Settings
         if ($this->plugin_api_version === 'Free') {
             $add_text = ' (Paid Condition)';
             $add_class = 'zamartz-paid-feature';
-            $additional_content = '<div class="additional-content woo-disqus-additional-content">Disabled (Paid Option)</div>';
+            $additional_content = '<div class="additional-content"><span>Disabled (Paid Option)</span></div>';
         }
         if ($disqus_product_detail_toggle === 'yes') {
             $table_section_detail_array = array(
@@ -294,7 +294,7 @@ class Wp_Woo_Disqus_Settings
         if ($this->plugin_api_version === 'Free') {
             $add_text = ' (Paid Condition)';
             $add_class = 'zamartz-paid-feature';
-            $additional_content = '<div class="additional-content woo-disqus-additional-content">Disabled (Paid Option)</div>';
+            $additional_content = '<div class="additional-content"><span>Disabled (Paid Option)</span></div>';
         }
 
         //Define accordion settings
