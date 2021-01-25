@@ -7,7 +7,7 @@ Tags: woocommerce, disqus, comments, ratings, zamartz
 Requires at least: 4.2.2
 Tested up to: 5.6.0
 Requires WooCommerce at least: 2.5.0
-Tested WooCommerce up to: 4.8.0
+Tested WooCommerce up to: 4.9.1
 Stable Tag: trunk
 
 == Description ==
@@ -158,6 +158,12 @@ Make sure that a "Reviews" tab has been added to your WooCommerce Theme Template
 = 2.0.2 =
 
 * Design and Opt-in Updates
+
+= 2.0.3 =
+
+* fix, Notice: Undefined property: Woo_Disqus_Comments_Front
+
+* improvement, Hide accordian tab "Product Detail Pages"
 
 == Upgrade Notice ==
 

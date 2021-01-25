@@ -159,6 +159,13 @@ class Wp_Woo_Disqus_Settings
      */
     public function get_product_detail_page_settings_html()
     {
+
+        $disqus_product_detail_toggle = get_option("{$this->plugin_input_prefix}product_detail_toggle");
+        $disqus_comments_toggle = get_option("{$this->plugin_input_prefix}comments_toggle");
+        
+	    if ($disqus_product_detail_toggle !== 'yes' && $disqus_comments_toggle !== 'yes') {
+            return;
+        }
         $add_text = '';
         $table_section_detail_array = array();
         $table_section_comment_array = array();
@@ -175,8 +182,6 @@ class Wp_Woo_Disqus_Settings
             'title' => __('Product Detail Pages', "wp-disqus-comments-ratings-woo")
         );
 
-        $disqus_product_detail_toggle = get_option("{$this->plugin_input_prefix}product_detail_toggle");
-        $disqus_comments_toggle = get_option("{$this->plugin_input_prefix}comments_toggle");
 
         $add_class = '';
         $additional_content = '';
