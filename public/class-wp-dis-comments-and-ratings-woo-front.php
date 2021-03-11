@@ -90,6 +90,7 @@ class Woo_Disqus_Comments_Front
             add_action('wp_enqueue_scripts', array($this, 'woo_disqus_dequeue_scripts'), 100);
             return;
         }
+
         //Get enabled/disabled comments on product detail page
         $product_detail_toggle = get_option("{$this->plugin_input_prefix}product_detail_toggle");
         $show_in_detail = get_option("{$this->plugin_input_prefix}show_in_detail");
@@ -97,7 +98,7 @@ class Woo_Disqus_Comments_Front
         //Check if disqus comments is enabled
         if ($product_detail_toggle === 'yes' && $show_in_detail === 'yes' && get_option('disqus_active') !== '0' && comments_open()) {
             $this->detail_comments_placement();
-	        add_action('wp_enqueue_scripts', array($this, 'woo_disqus_enqueue_scripts'));
+            add_action('wp_enqueue_scripts', array($this, 'woo_disqus_enqueue_scripts'));
             add_action('wp_enqueue_scripts', array($this, 'woo_disqus_dequeue_scripts'), 100);
         }
 

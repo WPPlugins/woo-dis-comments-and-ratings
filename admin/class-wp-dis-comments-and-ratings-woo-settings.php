@@ -162,10 +162,11 @@ class Wp_Woo_Disqus_Settings
 
         $disqus_product_detail_toggle = get_option("{$this->plugin_input_prefix}product_detail_toggle");
         $disqus_comments_toggle = get_option("{$this->plugin_input_prefix}comments_toggle");
-        
-	    if ($disqus_product_detail_toggle !== 'yes' && $disqus_comments_toggle !== 'yes') {
+
+        if ($disqus_product_detail_toggle !== 'yes' && $disqus_comments_toggle !== 'yes') {
             return;
         }
+
         $add_text = '';
         $table_section_detail_array = array();
         $table_section_comment_array = array();
