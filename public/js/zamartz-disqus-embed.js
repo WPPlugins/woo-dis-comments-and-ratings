@@ -10,6 +10,7 @@ var disqus_config = function () {
 jQuery(document).ready(function ($) {
     if (jQuery('#disqus_thread').length === 0 && woo_disqus_config_settings.custom_detail_placement != false) {
         jQuery(woo_disqus_config_settings.custom_detail_placement).html('<div id="disqus_thread"></div>');
+        jQuery(woo_disqus_config_settings.custom_detail_placement).html(jQuery(woo_disqus_config_settings.custom_detail_placement).html() + '<div id="disqus_thread"></div>');
     }
 
     (function () {

@@ -5,14 +5,17 @@ Contributors: zamartz
 Donate link: http://bt.zamartz.com/woodisext
 Tags: woocommerce, disqus, comments, ratings, zamartz
 Requires at least: 5.0.0
-Tested up to: 5.7.0
-Requires WooCommerce at least: 4.0.0
-Tested WooCommerce up to: 4.9.2
+Tested up to: 6.5.5
+Requires WooCommerce at least: 5.0.0
+Tested WooCommerce up to: 9.0.0
 Stable Tag: trunk
+Requires PHP: 7.0
+License: GPLv3
+WooCommerce Disqus Comments and Ratings gives you better control over palcement
 
 == Description ==
 
-Rebuilt from the ground up, the WooCommerce Discus Comments and Ratings is packed with even more features.
+Rebuilt from the ground up, the WooCommerce Disqus Comments and Ratings is packed with even more features.
 
 The plugin adds administrative functionality to the WooCommerce settings allowing you to target where the comment thread and comment counts can be displayed.
 
@@ -172,6 +175,14 @@ Make sure that a "Reviews" tab has been added to your WooCommerce Theme Template
 * fixed bugs with indivdial pdp disablement
 
 * fixed bug with custome placement on pdp
+
+= 2.0.5 =
+
+* core ZAMARTZ Update for API
+
+* Tested for wordpress latest 6.0.x
+
+* Tested for woocommerce lateste 6.x.x
 
 == Upgrade Notice ==
 

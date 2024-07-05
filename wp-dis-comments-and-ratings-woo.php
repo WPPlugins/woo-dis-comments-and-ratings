@@ -11,7 +11,7 @@
  * Plugin Name:       Disqus Comments and Ratings for WooCommerce
  * Plugin URI:        https://zamartz.com/product/
  * Description:       Allows the user to choose if they want WooCommerce Disqus Comments to override ratings with the Disqus comments or disable Disqus on product pages.
- * Version:           2.0.4
+ * Version:           2.0.5
  * Author:            Zachary Martz
  * Author URI:        https://zamartz.com
  * License:           GPL-2.0+
@@ -28,7 +28,7 @@ if (!defined('WPINC')) {
 /**
  * Currently plugin version.
  */
-define('WP_WOO_DIS_COMMENTS_AND_RATINGS_VERSION', '2.1.1');
+define('WP_WOO_DIS_COMMENTS_AND_RATINGS_VERSION', '2.0.5');
 
 /**
  * Current plugin directory slug

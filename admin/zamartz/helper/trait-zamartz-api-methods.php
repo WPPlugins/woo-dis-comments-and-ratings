@@ -204,9 +204,10 @@ trait Zamartz_API_Methods
      */
     public function create_api_debug_log($message, $status = 'error')
     {
-        if ($message == '' || $this->is_cron_log !== 'yes' || WP_DEBUG !== true || WP_DEBUG_LOG != true) {
+
+        if ($message == '' || get_blog_option(get_current_blog_id(), $this->plugin_input_prefix . 'cron_log') !== 'yes' || WP_DEBUG !== true || WP_DEBUG_LOG != true) {
             return;
-        }
+        } 
 
         // wp-slug | local.zamartz.com | 0123456 | 2004-02-12T15:19:21+00:00 | error | $message
         $message_array[] = $this->plugin_name;
@@ -523,14 +524,15 @@ trait Zamartz_API_Methods
 
                 //Unschedule the admin notice cron API
                 $this->zamartz_unschedule_api_cron('admin_notice');
-
+                
                 //Clear zamartz admin notice cache
                 update_option('zamartz_api_admin_notice_data', '');
+                $message = __('Success: Activation of your API has been successfull', "wp-zamartz-admin");
             } else {
-                update_option($this->plugin_input_prefix . 'api_license_key', '');
-                update_option($this->plugin_input_prefix . 'api_password', '');
-                update_option($this->plugin_input_prefix . 'api_product_id', '');
-                update_option($this->plugin_input_prefix . 'api_purchase_emails', '');
+                delete_option($this->plugin_input_prefix . 'api_license_key');
+                delete_option($this->plugin_input_prefix . 'api_password',);
+                delete_option($this->plugin_input_prefix . 'api_product_id');
+                delete_option($this->plugin_input_prefix . 'api_purchase_emails');
 
                 //Unschedule the twice monthly cron API
                 $this->zamartz_unschedule_api_cron('twice_monthly');
@@ -544,15 +546,15 @@ trait Zamartz_API_Methods
                 if ($response_data->deactivated === true) {
                     update_option($this->plugin_input_prefix . 'api_get_response', $response_data);
                 } else {
-                    update_option($this->plugin_input_prefix . 'api_get_response', '');
+                    delete_option($this->plugin_input_prefix . 'api_get_response');
                 }
                 $button_class = 'zamartz-disable';
                 $button_attr = 'activation';
                 $button_text = __("Activate API Key", "wp-zamartz-admin");
                 $plugin_api_version = __("Free", "wp-zamartz-admin");
                 $plugin_api_authorization = '<a href="' . $this->zamartz_plugin_url . '">[' . __("Buy full version", "wp-zamartz-admin") . ']</a>';
+                $message = __('Success: Deactivation of your API has been successfull', "wp-zamartz-admin");
             }
-            $message = __('Success: Activation of your API has been successful', "wp-zamartz-admin");
             $this->create_api_debug_log($message, 'success');
 
             echo json_encode(
@@ -574,8 +576,11 @@ trait Zamartz_API_Methods
             //Error message
             $message =  $response_data->error;
 
-            //Create API debug log
-            $this->create_api_debug_log($message, 'error:' . $response_data->code);
+            //Create API debug log            
+            if($response_data->code){
+                $this->create_api_debug_log($message, 'error:' . $response_data->code);
+            }else
+                $this->create_api_debug_log($message, 'error:');
 
             //Add button to clear crendetials on deactivation
             if ($type === 'deactivation') {
