@@ -1,27 +1,27 @@
-=== WooCommerce Disqus Comments and Ratings ===
+=== eCommerce Comments and Ratings ===
 
 Author: Zachary A. Martz
 Contributors: zamartz
 Donate link: http://bt.zamartz.com/woodisext
-Tags: woocommerce, disqus, comments, ratings, zamartz
+Tags:  comments, ratings, zamartz
 Requires at least: 5.0.0
-Tested up to: 6.5.5
+Tested up to: 6.8.2
 Requires WooCommerce at least: 5.0.0
-Tested WooCommerce up to: 9.0.0
+Tested WooCommerce up to: 9.9.5
 Stable Tag: trunk
 Requires PHP: 7.0
 License: GPLv3
-WooCommerce Disqus Comments and Ratings gives you better control over palcement
+eCommerce Disqus Comments and Ratings gives you better control over palcement
 
 == Description ==
 
-Rebuilt from the ground up, the WooCommerce Disqus Comments and Ratings is packed with even more features.
+Rebuilt from the ground up, the eCommerce Discus Comments and Ratings is packed with even more features.
 
-The plugin adds administrative functionality to the WooCommerce settings allowing you to target where the comment thread and comment counts can be displayed.
+The plugin adds administrative functionality to the eCommerce settings allowing you to target where the comment thread and comment counts can be displayed.
 
 This allows you to show how customers are conversing over your products. It is great for digital downloads and a community forum for self-service support and suggested enhancements.
 
-This adds additional functionality and support to the legacy plugin WooCommerce Disqus. Users of the legacy plugin that have a paid version of this extension will have a one click option to import their previous rules
+This adds additional functionality and support to the legacy plugin eCommerce Disqus. Users of the legacy plugin that have a paid version of this extension will have a one click option to import their previous rules
 
 **Place the Disqus Comment Thread on Product page:**
 
@@ -85,11 +85,11 @@ Uninstall the plugin and Reinstall it. Then login to your purchase at zamartz.co
 
 = I am not seeing the comment tabs on my product page =
 
-Make sure that a "Reviews" tab has been added to your WooCommerce Theme Template and that Comments for the specific product are not turned off. Option for product specific products are in product -> options -> advnaced
+Make sure that a "Reviews" tab has been added to your eCommerce Theme Template and that Comments for the specific product are not turned off. Option for product specific products are in product -> options -> advnaced
 
 == Screenshots ==
 
-1. Bumber screenshot- for WooCommerce Disqus Comments and Ratings `/assets/screenshot-1.png`
+1. Bumber screenshot- for eCommerce Disqus Comments and Ratings `/assets/screenshot-1.png`
 2. Admin WooCommerce - Shows all Active Paid & Free features for Product Deatil pages and Product List page comment count displays, includeing comment thread `/assets/screenshot-2.png`
 3. Admin ZAMARTZ - When API is active field for Option for Both Disqus Comments and Ratings Shown `/assets/screenshot-3.png`
 4. Front End - Comment count custom inserted on the PLP Product List Page `/assets/screenshot-4.png`
@@ -183,6 +183,10 @@ Make sure that a "Reviews" tab has been added to your WooCommerce Theme Template
 * Tested for wordpress latest 6.0.x
 
 * Tested for woocommerce lateste 6.x.x
+
+= 3.0.0 =
+
+* Level set (no substantial updates)
 
 == Upgrade Notice ==
 
