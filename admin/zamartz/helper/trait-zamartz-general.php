@@ -195,7 +195,7 @@ trait Zamartz_General
         }
     }
 
-     /**
+    /**
      * Sets the plugin API data for differentiation between plugin being free or paid
      */
     public function set_plugin_api_data()
@@ -205,21 +205,19 @@ trait Zamartz_General
             $domain_list = get_sites();
             foreach ($domain_list as $domain) {
                 $blog_id = $domain->blog_id;
-                if($blog_id == get_current_blog_id()){
-                    $api_license_key = get_blog_option($blog_id, $this->plugin_input_prefix . 'api_license_key');
-                    $api_get_response = get_blog_option($blog_id, $this->plugin_input_prefix . 'api_get_response');
-                    //Check if current plugin is paid or free
-                    if (($api_license_key !== false ) && ($api_get_response !== false ) && isset($api_get_response->activated) && $api_get_response->activated === true) {
-                        $is_plugin_paid = true;
-                        break;
-                    }
+                $api_license_key = get_blog_option($blog_id, $this->plugin_input_prefix . 'api_license_key');
+                $api_get_response = get_blog_option($blog_id, $this->plugin_input_prefix . 'api_get_response');
+                //Check if current plugin is paid or free
+                if (!empty($api_license_key) && !empty($api_get_response) && isset($api_get_response->activated) && $api_get_response->activated === true) {
+                    $is_plugin_paid = true;
+                    break;
                 }
             }
         } else {
             $api_license_key = get_option($this->plugin_input_prefix . 'api_license_key');
             $api_get_response = get_option($this->plugin_input_prefix . 'api_get_response');
             //Check if current plugin is paid or free
-            if (($api_license_key !== false ) && ($api_get_response !== false ) && isset($api_get_response->activated) && $api_get_response->activated === true) {
+            if (!empty($api_license_key) && !empty($api_get_response) && isset($api_get_response->activated) && $api_get_response->activated === true) {
                 $is_plugin_paid = true;
             }
         }
