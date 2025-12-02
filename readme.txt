@@ -8,7 +8,7 @@ Requires at least: 5.0.0
 Tested up to: 6.8.2
 Requires WooCommerce at least: 5.0.0
 Tested WooCommerce up to: 9.9.5
-Stable Tag: 3.1.0
+Stable Tag: 3.1.1
 Requires PHP: 7.0
 License: GPLv3
 eCommerce Disqus Comments and Ratings gives you better control over palcement
@@ -194,6 +194,10 @@ Make sure that a "Reviews" tab has been added to your eCommerce Theme Template a
 * Improved input validation for admin settings tabs
 * Enhanced security for file inclusion in admin area
 * Updated compatibility with latest WordPress and WooCommerce versions
+
+= 3.1.1 =
+
+* updated to support new product Ids - note you may have to login to your account to retreive your new ID and activate your plugin again.
 
 == Upgrade Notice ==
 

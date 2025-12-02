@@ -70,7 +70,7 @@ class Wp_Woo_Disqus_Admin_Settings_Addons
         $this->set_accordion_loop_order();
 
         //Set valid product IDs for API integration
-        $product_id_array = array(8261, 8262, 8263, 8264);
+        $product_id_array = array(8261, 8262, 8263, 8264, 280, 281, 282, 283);
         $this->set_valid_product_id($product_id_array);
 
         //Add filter to add/remove sub-navigation for each tab
