@@ -1,10 +1,6 @@
 <?php
-
 /**
- * The file that defines the core plugin class
- *
- * A class definition that includes attributes and functions used across both the
- * public-facing side of the site and the admin area.
+ * The core plugin class.
  *
  * @link       https://zamartz.com
  * @since      1.0.0
@@ -13,483 +9,448 @@
  * @subpackage Wp_Woo_Dis_Comments_And_Ratings/includes
  */
 
+defined( 'ABSPATH' ) || exit;
+
 /**
- * The core plugin class.
+ * Holds the plugin's names and paths, checks what it needs, and loads its parts.
  *
- * This is used to define internationalization, admin-specific hooks, and
- * public-facing site hooks.
- *
- * Also maintains the unique identifier of this plugin as well as the current
- * version of the plugin.
+ * The free plugin is complete in itself: the Disqus comment thread in a product
+ * tab and the settings screen. It adds no box to the product edit screen. A
+ * separate paid add-on, from zamartz.com, adds to it through the filters and
+ * actions documented in the classes it loads.
  *
  * @since      1.0.0
  * @package    Wp_Woo_Dis_Comments_And_Ratings
  * @subpackage Wp_Woo_Dis_Comments_And_Ratings/includes
  * @author     Zachary Martz <zam@zamartz.com>
  */
-class Wp_Woo_Dis_Comments_And_Ratings
-{
+class Wp_Woo_Dis_Comments_And_Ratings {
 
 	/**
-	 * The loader that's responsible for maintaining and registering all hooks that power
-	 * the plugin.
+	 * The version of the shared Zamartz admin in admin/zamartz. Must equal its WP_ZAMARTZ_ADMIN_VERSION.
 	 *
-	 * @since    1.0.0
-	 * @access   protected
-	 * @var      Wp_Woo_Dis_Comments_And_Ratings_Loader    $loader    Maintains and registers all hooks for the plugin.
+	 * Each part stays one digit, because older plugins compare versions as text.
+	 *
+	 * @since 4.0.0
+	 * @var string
 	 */
-	protected $loader;
+	const BUNDLED_ZAMARTZ_ADMIN_VERSION = '2.4.1';
 
 	/**
-	 * The unique identifier for Zamartz admin to identify between different input fields.
+	 * The settings section slug, in the address of ZAMARTZ > Settings > Plugins and Paid Add-Ons.
 	 *
-	 * @since    1.0.0
-	 * @access   public
-	 * @var      string    $plugin_input_prefix    The string used to uniquely identify input fields in Zamartz admin.
+	 * @since 4.0.0
+	 * @var string
 	 */
-	public $plugin_input_prefix;
+	const SETTINGS_SECTION = 'wp_dis_comments_and_ratings_woo';
 
 	/**
-	 * The unique identifier of this plugin.
+	 * The paid add-on's product page on zamartz.com.
 	 *
-	 * @since    1.0.0
-	 * @access   public
-	 * @var      string    $plugin_name    The string used to uniquely identify this plugin.
+	 * @since 4.0.0
+	 * @var string
+	 */
+	const PAID_ADD_ON_PRODUCT_URL = 'https://zamartz.com/product/woocommerce-disqus-comments-and-ratings/';
+
+	/**
+	 * Prefix of every option and product meta key this plugin owns. The shared admin uses it to tell plugins apart.
+	 *
+	 * @since 1.0.0
+	 * @var string
+	 */
+	public $plugin_input_prefix = 'woo_disqus_';
+
+	/**
+	 * The plugin's folder name.
+	 *
+	 * @since 1.0.0
+	 * @var string
 	 */
 	public $plugin_name;
 
 	/**
-	 * The unique display name of this plugin.
+	 * The plugin's name as people see it.
 	 *
-	 * @since    1.0.0
-	 * @access   public
-	 * @var      string    $plugin_display_name    The string used to store the display name of this plugin.
+	 * @since 1.0.0
+	 * @var string
 	 */
-	public $plugin_display_name;
+	public $plugin_display_name = 'Comments and Ratings for eCommerce';
 
 	/**
-	 * The current version of the plugin.
+	 * The plugin version.
 	 *
-	 * @since    1.0.0
-	 * @access   public
-	 * @var      string    $version    The current version of the plugin.
+	 * @since 1.0.0
+	 * @var string
 	 */
 	public $version;
 
 	/**
-	 * The purchase URL of the current plugin on Zamartz marketplace
+	 * The paid add-on's product page on zamartz.com.
 	 *
-	 * @since    1.0.0
-	 * @access   public
-	 * @var      string    $zamartz_plugin_url    Stores the Zamartz marketplace plugin URL
+	 * @since 1.0.0
+	 * @var string
 	 */
-	public $zamartz_plugin_url;
+	public $zamartz_plugin_url = self::PAID_ADD_ON_PRODUCT_URL;
 
 	/**
-	 * Stores all path information of the current plugin.
+	 * Paths and addresses inside the plugin.
 	 *
-	 * @since    1.0.0
-	 * @access   public
-	 * @var      array    $plugin_url    Plugin url data.
+	 * @since 1.0.0
+	 * @var array
 	 */
-	public $plugin_url;
+	public $plugin_url = array();
 
 	/**
-	 * Variable that stores all error messages during plugin activation
+	 * Problems found when the plugin started, shown as an admin notice.
 	 *
-	 * @since    1.0.0
-	 * @access   protected
-	 * @var      array    $error_message    Stores all plugin activation base error message.
+	 * @since 4.0.0
+	 * @var string[]
 	 */
-	protected $error_message;
+	private $error_messages = array();
 
 	/**
-	 * Define the core functionality of the plugin.
+	 * The plugin this one replaced, which must not run at the same time.
 	 *
-	 * Set the plugin name and the plugin version that can be used throughout the plugin.
-	 * Load the dependencies, define the locale, and set the hooks for the admin area and
-	 * the public-facing side of the site.
-	 *
-	 * @since    1.0.0
+	 * @since 4.0.0
+	 * @var string
 	 */
-	public function __construct()
-	{
-		global $zamartz_admin_version;
+	private $legacy_plugin_path = 'woo-dis-comments-and-ratings/woo-dis-comments-and-ratings.php';
 
-		if (defined('WP_WOO_DIS_COMMENTS_AND_RATINGS_VERSION')) {
-			$this->version = WP_WOO_DIS_COMMENTS_AND_RATINGS_VERSION;
-		} else {
-			$this->version = '1.0.0';
-		}
+	/**
+	 * WooCommerce's plugin file.
+	 *
+	 * @since 4.0.0
+	 * @var string
+	 */
+	private $woocommerce_plugin_path = 'woocommerce/woocommerce.php';
 
-		if (defined('WP_WOO_DIS_COMMENTS_AND_RATINGS_DIR_SLUG')) {
-			$this->plugin_name = WP_WOO_DIS_COMMENTS_AND_RATINGS_DIR_SLUG;
-		} else {
-			$this->plugin_name = plugin_basename(plugin_basename(dirname(__FILE__)));
-		}
-
-		$this->plugin_input_prefix = 'woo_disqus_';
-		$zamartz_admin_version[$this->plugin_input_prefix] = array();
-		$this->plugin_display_name = 'Woo Disqus Comments & Ratings';
-		$this->legacy_plugin_path = 'woo-dis-comments-and-ratings/woo-dis-comments-and-ratings.php';
-		$this->zamartz_plugin_url = 'https://zamartz.com/product/woocommerce-disqus-comments-and-ratings/';
-		$this->woocommerce_plugin_path = 'woocommerce/woocommerce.php';
+	/**
+	 * Set the plugin up and register its hooks.
+	 *
+	 * @since 1.0.0
+	 */
+	public function __construct() {
+		$this->version     = WP_WOO_DIS_COMMENTS_AND_RATINGS_VERSION;
+		$this->plugin_name = WP_WOO_DIS_COMMENTS_AND_RATINGS_DIR_SLUG;
 		$this->set_plugin_url();
 
+		add_action( 'before_woocommerce_init', array( $this, 'declare_woocommerce_compatibility' ) );
+
 		$this->check_dependencies();
-		$this->load_dependencies();
 
-		//Add filter on plugins loaded to define Zamartz Admin version
-		add_filter('plugins_loaded', array($this, 'set_zamartz_admin_version'), 11);
-		add_filter('plugins_loaded', array($this, 'load_addon_dependencies'), 13);
+		// Announce this plugin's copy of the shared admin, then load the newest copy.
+		add_action( 'plugins_loaded', array( $this, 'set_zamartz_admin_version' ), 11 );
+		add_action( 'plugins_loaded', array( $this, 'load_plugin_parts' ), 13 );
 
-		if (!empty($this->error_message)) {
-			if (is_network_admin()) {
-				add_action('network_admin_notices', array($this, 'render_error_message'));
-			} else {
-				add_action('admin_notices', array($this, 'render_error_message'));
-			}
+		if ( ! empty( $this->error_messages ) ) {
+			add_action( is_network_admin() ? 'network_admin_notices' : 'admin_notices', array( $this, 'render_error_message' ) );
 			return;
 		}
 
-		$this->set_locale();
-		$this->define_admin_hooks();
-		$this->define_public_hooks();
-
-		$plugin = $this->plugin_url['base_plugin_name'];
-		add_filter("plugin_action_links_$plugin", array($this, 'plugin_settings_link'), 10, 1);
-		add_filter("network_admin_plugin_action_links_$plugin", array($this, 'plugin_settings_link'), 10, 1);
+		// The free plugin has nothing to set network-wide, so the Settings link is on each site's Plugins screen only.
+		add_filter( 'plugin_action_links_' . $this->plugin_url['base_plugin_name'], array( $this, 'plugin_settings_link' ) );
 	}
 
 	/**
-	 * The function stores the information of all paths within the plugin
+	 * Store the paths and addresses inside the plugin.
 	 *
-	 * @since    1.0.0
-	 * @access   private
+	 * @since 1.0.0
 	 */
-	private function set_plugin_url()
-	{
-		//Base plugin name
-		if (defined('WP_WOO_DIS_COMMENTS_AND_RATINGS_DIR_FILE_SLUG')) {
-			$this->plugin_url['base_plugin_name'] = WP_WOO_DIS_COMMENTS_AND_RATINGS_DIR_FILE_SLUG;
-		} else {
-			$this->plugin_url['base_plugin_name'] = $this->plugin_name . '/' . $this->plugin_name . '.php';
-		}
-		//Base plugin path
-		$this->plugin_url['base_plugin_path'] = plugin_dir_path(dirname(__FILE__));
-		//Base plugin url
-		$this->plugin_url['base_url'] = plugins_url($this->get_plugin_name());
-		//Base public path
-		$this->plugin_url['public_path'] = $this->plugin_url['base_plugin_path'] . 'public';
-		//Base admin path
-		$this->plugin_url['admin_path'] = $this->plugin_url['base_plugin_path'] . 'admin';
-		//Base admin > images path
+	private function set_plugin_url() {
+		$this->plugin_url['base_plugin_name'] = WP_WOO_DIS_COMMENTS_AND_RATINGS_DIR_FILE_SLUG;
+		$this->plugin_url['base_plugin_path'] = plugin_dir_path( __DIR__ );
+		$this->plugin_url['base_url']         = plugins_url( $this->plugin_name );
+		$this->plugin_url['public_path']      = $this->plugin_url['base_plugin_path'] . 'public';
+		$this->plugin_url['admin_path']       = $this->plugin_url['base_plugin_path'] . 'admin';
 		$this->plugin_url['admin_image_path'] = $this->plugin_url['admin_path'] . '/images';
-		//Base admin > images url
-		$this->plugin_url['image_url'] = $this->plugin_url['base_url'] . '/admin/images';
-		//Base include path
-		$this->plugin_url['includes_path'] = $this->plugin_url['base_plugin_path'] . 'includes';
+		$this->plugin_url['image_url']        = $this->plugin_url['base_url'] . '/admin/images';
+		$this->plugin_url['includes_path']    = $this->plugin_url['base_plugin_path'] . 'includes';
 	}
 
 	/**
-	 * Display plugin settings link
-	 * 
-	 * @params	array	$links	Current links displaying on the plugin page
+	 * The address of this plugin's settings screen.
+	 *
+	 * @since  4.0.0
+	 * @return string
 	 */
-	public function plugin_settings_link($links)
-	{
-		$section = str_replace('-', '_', $this->plugin_name);
-		$add_link = is_network_admin() ? 'page=zamartz-network-settings&tab=addons' : 'page=zamartz-settings&tab=addons&section=' . $section;
-		$settings_link = '<a href="admin.php?' . $add_link . '">Settings</a>';
-		array_unshift($links, $settings_link);
+	public function get_settings_address() {
+		return admin_url( 'admin.php?page=zamartz-settings&tab=plugins&section=' . self::SETTINGS_SECTION );
+	}
+
+	/**
+	 * Add a Settings link to the plugin's row on the Plugins screen.
+	 *
+	 * @since 1.0.0
+	 * @param  array $links The row's links.
+	 * @return array
+	 */
+	public function plugin_settings_link( $links ) {
+		$settings_link = '<a href="' . esc_url( $this->get_settings_address() ) . '">' . esc_html__( 'Settings', 'woo-dis-comments-and-ratings' ) . '</a>';
+		array_unshift( $links, $settings_link );
 		return $links;
 	}
 
 	/**
-	 * Load the required dependencies for this plugin.
+	 * Tell WooCommerce which of its features this plugin works with.
 	 *
-	 * Include the following files that make up the plugin:
+	 * The plugin reads products only. It never touches orders, the cart or checkout,
+	 * so it works with order storage in custom tables and with the cart and checkout blocks.
 	 *
-	 * - Wp_Woo_Dis_Comments_And_Ratings_Loader. Orchestrates the hooks of the plugin.
-	 * - Wp_Woo_Dis_Comments_And_Ratings_i18n. Defines internationalization functionality.
-	 * - Wp_Woo_Dis_Comments_And_Ratings_Admin. Defines all hooks for the admin area.
-	 * - Wp_Woo_Main_Zamartz_Admin. Initializes the Zamartz admin functionality to be integrated in the plugin.
-	 * - Wp_Woo_Dis_Comments_And_Ratings_Public. Defines all hooks for the public side of the site.
-	 *
-	 * Create an instance of the loader which will be used to register the hooks
-	 * with WordPress.
-	 *
-	 * @since    1.0.0
-	 * @access   private
+	 * @since 4.0.0
 	 */
-	private function load_dependencies()
-	{
-
-		/**
-		 * The class responsible for orchestrating the actions and filters of the
-		 * core plugin.
-		 */
-		require_once $this->plugin_url['includes_path'] . '/class-wp-dis-comments-and-ratings-woo-loader.php';
-
-		/**
-		 * The class responsible for defining internationalization functionality
-		 * of the plugin.
-		 */
-		require_once $this->plugin_url['includes_path'] . '/class-wp-dis-comments-and-ratings-woo-i18n.php';
-
-		/**
-		 * The class responsible for defining all actions that occur in the admin area.
-		 */
-		require_once $this->plugin_url['admin_path'] . '/class-wp-dis-comments-and-ratings-woo-admin.php';
-
-		/**
-		 * The class responsible for defining all actions that occur in the public-facing
-		 * side of the site.
-		 */
-		require_once $this->plugin_url['public_path'] . '/class-wp-dis-comments-and-ratings-woo-public.php';
-
-		$this->loader = new Wp_Woo_Dis_Comments_And_Ratings_Loader();
-	}
-
-	/**
-	 * Define the locale for this plugin for internationalization.
-	 *
-	 * Uses the Wp_Woo_Dis_Comments_And_Ratings_i18n class in order to set the domain and to register the hook
-	 * with WordPress.
-	 *
-	 * @since    1.0.0
-	 * @access   private
-	 */
-	private function set_locale()
-	{
-
-		$plugin_i18n = new Wp_Woo_Dis_Comments_And_Ratings_i18n();
-
-		$this->loader->add_action('plugins_loaded', $plugin_i18n, 'load_plugin_textdomain');
-	}
-
-	/**
-	 * Register all of the hooks related to the admin area functionality
-	 * of the plugin.
-	 *
-	 * @since    1.0.0
-	 * @access   private
-	 */
-	private function define_admin_hooks()
-	{
-
-		$plugin_admin = new Wp_Woo_Dis_Comments_And_Ratings_Admin($this->get_plugin_name(), $this->get_version());
-
-		$this->loader->add_action('admin_enqueue_scripts', $plugin_admin, 'enqueue_styles');
-		$this->loader->add_action('admin_enqueue_scripts', $plugin_admin, 'enqueue_scripts');
-	}
-
-	/**
-	 * Register all of the hooks related to the public-facing functionality
-	 * of the plugin.
-	 *
-	 * @since    1.0.0
-	 * @access   private
-	 */
-	private function define_public_hooks()
-	{
-
-		$plugin_public = new Wp_Woo_Dis_Comments_And_Ratings_Public($this->get_plugin_name(), $this->get_version());
-
-		$this->loader->add_action('wp_enqueue_scripts', $plugin_public, 'enqueue_styles');
-		$this->loader->add_action('wp_enqueue_scripts', $plugin_public, 'enqueue_scripts');
-	}
-
-	/**
-	 * Run the loader to execute all of the hooks with WordPress.
-	 *
-	 * @since    1.0.0
-	 */
-	public function run()
-	{
-		if (empty($this->error_message)) {
-			$this->loader->run();
+	public function declare_woocommerce_compatibility() {
+		if ( ! class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
+			return;
 		}
+		\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', WP_WOO_DIS_COMMENTS_AND_RATINGS_FILE, true );
+		\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', WP_WOO_DIS_COMMENTS_AND_RATINGS_FILE, true );
 	}
 
 	/**
-	 * The name of the plugin used to uniquely identify it within the context of
-	 * WordPress and to define internationalization functionality.
+	 * Whether a plugin is active for the current site (or network-wide).
 	 *
-	 * @since     1.0.0
-	 * @return    string    The name of the plugin.
+	 * @since 1.0.0
+	 * @param  string $plugin_to_test The plugin's folder and main file.
+	 * @return bool
 	 */
-	public function get_plugin_name()
-	{
-		return $this->plugin_name;
-	}
-
-	/**
-	 * The reference to the class that orchestrates the hooks with the plugin.
-	 *
-	 * @since     1.0.0
-	 * @return    Wp_Woo_Dis_Comments_And_Ratings_Loader    Orchestrates the hooks of the plugin.
-	 */
-	public function get_loader()
-	{
-		return $this->loader;
-	}
-
-	/**
-	 * Retrieve the version number of the plugin.
-	 *
-	 * @since     1.0.0
-	 * @return    string    The version number of the plugin.
-	 */
-	public function get_version()
-	{
-		return $this->version;
-	}
-
-	/**
-	 * Check if plugin is active for the current blog
-	 * 
-	 * @param   string  $plugin_to_test		The plugin path to test
-	 */
-	public function is_plugin_active_for_blog($plugin_to_test)
-	{
-
-		if (is_multisite() && is_network_admin()) {
-			$plugins = get_site_option('active_sitewide_plugins');
-			return isset($plugins[$plugin_to_test]);
-		} elseif (is_multisite() && !is_network_admin()) {
-			$plugins = get_site_option('active_sitewide_plugins');
-			$is_network_plugin_exists = isset($plugins[$plugin_to_test]);
-			//Get active plugin list for current blog
-			if (!$is_network_plugin_exists) {
-				$blog_id = get_current_blog_id();
-				$active_plugins = get_blog_option($blog_id, 'active_plugins');
-				return in_array($plugin_to_test, $active_plugins);
-			} else {
+	public function is_plugin_active_for_blog( $plugin_to_test ) {
+		if ( is_multisite() ) {
+			$network_plugins = get_site_option( 'active_sitewide_plugins' );
+			if ( is_array( $network_plugins ) && isset( $network_plugins[ $plugin_to_test ] ) ) {
 				return true;
 			}
-		} else {
-			$active_plugins = get_option('active_plugins');
-			return in_array($plugin_to_test, $active_plugins);
+			if ( is_network_admin() ) {
+				return false;
+			}
 		}
+		$active_plugins = get_option( 'active_plugins' );
+		return is_array( $active_plugins ) && in_array( $plugin_to_test, $active_plugins, true );
 	}
 
 	/**
-	 * Check plugin dependencies and update error message (if any) accordingly
-	 * 
-	 * Plugin requires WooCommerce to be enable. 
-	 * Plugin requires Woo Dis Comments and Ratings to be disabled.
-	 * Update admin notice and with respective error message if conditions fail.
+	 * Check that WooCommerce is active and the replaced legacy plugin is not.
 	 *
-	 * @since    1.0.0
-	 * @access   private
-	 */
-	public function check_dependencies()
-	{
-		$is_deactivate  = false;
-
-		if (!is_network_admin() && !$this->is_plugin_active_for_blog($this->woocommerce_plugin_path)) {
-			$is_deactivate = true;
-			$this->error_message[] = $this->plugin_display_name . ' requires <a href="https://wordpress.org/plugins/woocommerce/">WooCommerce</a> 3.6 or greater to be installed and active.';
-		}
-
-		if ($this->is_plugin_active_for_blog($this->legacy_plugin_path)) {
-			$is_deactivate = true;
-			$this->error_message[] = 'Woo Dis Comments and Ratings plugin is currently active, please deactivate to activate ' . $this->plugin_display_name . ' plugin.';
-		}
-
-		if ($is_deactivate) {
-			add_action('admin_init', array($this, 'deactivate_self'));
-		}
-	}
-
-	/**
-	 * Render error messages in admin notices (if any)
+	 * Either problem gives an admin notice, and the plugin switches itself off.
 	 *
-	 * @since    1.0.0
+	 * @since 1.0.0
 	 */
-	public function render_error_message()
-	{
-		if (!empty($this->error_message) && count($this->error_message) > 0) {
-?>
-			<div class="error notice">
-				<?php foreach ($this->error_message as $message) { ?>
-					<p><?php _e($message, 'wp-dis-comments-and-ratings-woo'); ?></p>
-				<?php } ?>
-			</div>
-<?php
+	public function check_dependencies() {
+		$is_deactivate = false;
+
+		if ( ! is_network_admin() && ! $this->is_plugin_active_for_blog( $this->woocommerce_plugin_path ) ) {
+			$is_deactivate          = true;
+			$this->error_messages[] = 'woocommerce_missing';
+		}
+
+		if ( $this->is_plugin_active_for_blog( $this->legacy_plugin_path ) ) {
+			$is_deactivate          = true;
+			$this->error_messages[] = 'legacy_plugin_active';
+		}
+
+		if ( $is_deactivate ) {
+			add_action( 'admin_init', array( $this, 'deactivate_self' ) );
 		}
 	}
 
 	/**
-	 * Deactivates this plugin.
-	 * 
-	 * @since    1.0.0
+	 * Show the problems found when the plugin started. Translated here, when the notice is drawn, not when the plugin loads.
+	 *
+	 * @since 1.0.0
 	 */
-	public function deactivate_self()
-	{
-		deactivate_plugins($this->plugin_url['base_plugin_name'], false, is_network_admin());
+	public function render_error_message() {
+		if ( empty( $this->error_messages ) ) {
+			return;
+		}
+		echo '<div class="notice notice-error">';
+		foreach ( $this->error_messages as $problem ) {
+			if ( 'woocommerce_missing' === $problem ) {
+				$message = sprintf(
+					/* translators: 1: this plugin's name, 2: link to WooCommerce. */
+					esc_html__( '%1$s needs %2$s to be installed and active.', 'woo-dis-comments-and-ratings' ),
+					esc_html( $this->plugin_display_name ),
+					'<a href="https://wordpress.org/plugins/woocommerce/">WooCommerce</a>'
+				);
+			} else {
+				$message = esc_html(
+					sprintf(
+						/* translators: %s: this plugin's name. */
+						__( 'The older Woo Dis Comments and Ratings plugin is active. Deactivate it to use %s.', 'woo-dis-comments-and-ratings' ),
+						$this->plugin_display_name
+					)
+				);
+			}
+			echo '<p>' . $message . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
+		}
+		echo '</div>';
 	}
 
 	/**
-	 * Set Zamartz Admin version
+	 * Switch this plugin off.
+	 *
+	 * @since 1.0.0
 	 */
-	public function set_zamartz_admin_version()
-	{
+	public function deactivate_self() {
+		deactivate_plugins( $this->plugin_url['base_plugin_name'], false, is_network_admin() );
+	}
+
+	/**
+	 * Add this plugin's copy of the shared admin to the list of copies.
+	 *
+	 * @since 1.0.0
+	 */
+	public function set_zamartz_admin_version() {
 		global $zamartz_admin_version;
-		$path = $this->plugin_url['admin_path'] . '/zamartz/class-wp-woo-main-zamartz-admin.php';
-		$zamartz_admin_version[$this->plugin_input_prefix] =  array(
-			'version' => '2.2.1',
-			'path' => $path
+		if ( ! is_array( $zamartz_admin_version ) ) {
+			$zamartz_admin_version = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Shared with the other Zamartz plugins.
+		}
+		$zamartz_admin_version[ $this->plugin_input_prefix ] = array(
+			'version' => self::BUNDLED_ZAMARTZ_ADMIN_VERSION,
+			'path'    => $this->plugin_url['admin_path'] . '/zamartz/class-wp-woo-main-zamartz-admin.php',
 		);
 	}
 
 	/**
-	 * Load plugin specific dependencies including Zamartz Admin
+	 * The main file of the newest copy of the shared admin that a plugin announced.
+	 *
+	 * @since  1.0.0
+	 * @return string '' when no copy was announced.
 	 */
-	public function load_addon_dependencies()
-	{
-		/**
-		 * The class responsible for adding a common Zamartz admin.
-		 */
-		if (!class_exists('Wp_Woo_Main_Zamartz_Admin')) {
-			require_once $this->get_zamartz_admin_path();
+	public function get_zamartz_admin_path() {
+		global $zamartz_admin_version;
+		$newest_version = '0.0.0';
+		$newest_path    = '';
+		foreach ( (array) $zamartz_admin_version as $copy ) {
+			if ( ! is_array( $copy ) || empty( $copy['path'] ) || ! isset( $copy['version'] ) ) {
+				continue;
+			}
+			if ( version_compare( (string) $copy['version'], $newest_version, '>' ) ) {
+				$newest_version = (string) $copy['version'];
+				$newest_path    = (string) $copy['path'];
+			}
 		}
-		$plugin_data['plugin_url'] = $this->plugin_url;
-		$plugin_data['plugin_name'] = $this->plugin_name;
-		new Wp_Woo_Main_Zamartz_Admin($plugin_data);
-
-		/**
-		 * The class responsible for adding plugin settings for Disqus comments & ratings.
-		 */
-		require_once $this->plugin_url['admin_path'] . '/class-wp-dis-comments-and-ratings-woo-settings.php';
-		if (class_exists('Wp_Woo_Disqus_Settings')) {
-			new Wp_Woo_Disqus_Settings($this);
-		}
-
-		/**
-		 * The class responsible for applying admin ruleset settings to checkout page fields.
-		 */
-		if (!class_exists('Woo_Disqus_Comments_Front') && !is_admin()) {
-			require_once $this->plugin_url['public_path'] . '/class-wp-dis-comments-and-ratings-woo-front.php';
-			new Woo_Disqus_Comments_Front($this);
-		}
+		return $newest_path;
 	}
 
 	/**
-	 * Load plugin specific dependencies including Zamartz Admin
+	 * Load the parts of the plugin this request needs: the admin screens in the admin, the comment thread on the site.
+	 *
+	 * @since 4.0.0
 	 */
-	public function get_zamartz_admin_path()
-	{
-		$path = '';
-		$version = '0.0.0';
-		global $zamartz_admin_version;
-		foreach ($zamartz_admin_version as $plugin_prefix => $plugin_data) {
-			if ($version < $plugin_data['version']) {
-				$version = $plugin_data['version'];
-				$path = $plugin_data['path'];
-			}
+	public function load_plugin_parts() {
+		if ( ! empty( $this->error_messages ) ) {
+			return;
 		}
-		return $path;
+
+		if ( is_admin() ) {
+			$this->load_admin();
+			return;
+		}
+
+		require_once $this->plugin_url['public_path'] . '/class-wp-dis-comments-and-ratings-woo-front.php';
+		new Woo_Disqus_Comments_Front( $this );
+	}
+
+	/**
+	 * Load the newest shared admin and this plugin's settings, status and notices.
+	 *
+	 * @since 4.0.0
+	 */
+	private function load_admin() {
+		require_once $this->plugin_url['admin_path'] . '/class-woo-disqus-upgrade-notices.php';
+		new Woo_Disqus_Upgrade_Notices( $this );
+
+		$zamartz_admin_path = $this->get_zamartz_admin_path();
+		if ( '' === $zamartz_admin_path || ! file_exists( $zamartz_admin_path ) ) {
+			return;
+		}
+		if ( ! class_exists( 'Wp_Woo_Main_Zamartz_Admin' ) ) {
+			require_once $zamartz_admin_path;
+		}
+		if ( ! class_exists( 'Wp_Woo_Main_Zamartz_Admin' ) ) {
+			return;
+		}
+		new Wp_Woo_Main_Zamartz_Admin(
+			array(
+				'plugin_url'  => $this->plugin_url,
+				'plugin_name' => $this->plugin_name,
+			)
+		);
+
+		require_once $this->plugin_url['admin_path'] . '/class-wp-dis-comments-and-ratings-woo-settings.php';
+		require_once $this->plugin_url['admin_path'] . '/class-zamartz-admin-status.php';
+		new Wp_Woo_Disqus_Settings( $this );
+		new Wp_Woo_Disqus_Admin_Status( $this );
+	}
+
+	/**
+	 * Runs when the plugin is activated: an "activate" event, only if the site owner agreed to share them.
+	 *
+	 * The shared admin's sender checks that consent itself and does not wait for an answer.
+	 *
+	 * @since 4.0.0
+	 */
+	public static function activate() {
+		if ( ! function_exists( 'send_zamartz_tracker_request' ) ) {
+			require_once dirname( __DIR__ ) . '/admin/zamartz/helper/core-zamartz-functions.php';
+		}
+		send_zamartz_tracker_request(
+			array(
+				'ec' => WP_WOO_DIS_COMMENTS_AND_RATINGS_DIR_SLUG,
+				'ea' => 'activate',
+				'el' => 'plugin_activated',
+			)
+		);
+	}
+
+	/**
+	 * The plugin's folder name.
+	 *
+	 * @since  1.0.0
+	 * @return string
+	 */
+	public function get_plugin_name() {
+		return $this->plugin_name;
+	}
+
+	/**
+	 * The plugin version.
+	 *
+	 * @since  1.0.0
+	 * @return string
+	 */
+	public function get_version() {
+		return $this->version;
+	}
+
+	/**
+	 * A Disqus shortname reduced to the characters Disqus allows (letters, digits, hyphens and underscores), lower case.
+	 *
+	 * It becomes part of a web address, so nothing else may pass.
+	 *
+	 * @since  4.0.0
+	 * @param  mixed $shortname The saved or submitted shortname.
+	 * @return string '' when nothing usable is left.
+	 */
+	public static function clean_shortname( $shortname ) {
+		if ( ! is_string( $shortname ) ) {
+			return '';
+		}
+		return strtolower( (string) preg_replace( '/[^A-Za-z0-9_-]/', '', $shortname ) );
+	}
+
+	/**
+	 * The version to put on an enqueued file: the plugin version, the file's change time and its size.
+	 *
+	 * A file's address changes whenever the file does, so a browser never keeps an old copy.
+	 *
+	 * @since  4.0.0
+	 * @param  string $file_path Full path to the file.
+	 * @return string
+	 */
+	public static function get_file_version( $file_path ) {
+		if ( ! is_readable( $file_path ) ) {
+			return WP_WOO_DIS_COMMENTS_AND_RATINGS_VERSION;
+		}
+		return WP_WOO_DIS_COMMENTS_AND_RATINGS_VERSION . '-' . filemtime( $file_path ) . '-' . filesize( $file_path );
 	}
 }

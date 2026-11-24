@@ -1,7 +1,6 @@
 <?php
-
 /**
- * The class is responsible for adding sections inside the WooCommerce settings page.
+ * The plugin's table on ZAMARTZ > Status.
  *
  * @link       https://zamartz.com
  * @since      1.0.0
@@ -10,142 +9,127 @@
  * @subpackage Wp_Woo_Dis_Comments_And_Ratings/admin
  */
 
+defined( 'ABSPATH' ) || exit;
+
 /**
- * WooCommerce settings specific functionality of the plugin.
+ * Adds this plugin's table to ZAMARTZ > Status: the version and the main switches.
  *
- * Defines the settings for Status submenu
+ * The paid add-on adds its own rows (add-on version, license, last and next
+ * check) to the same table through zamartz_plugin_status_rows_woo_disqus_table.
+ * No license key, email or password is ever shown.
  *
+ * @since      1.0.0
  * @package    Wp_Woo_Dis_Comments_And_Ratings
  * @subpackage Wp_Woo_Dis_Comments_And_Ratings/admin
  * @author     Zachary Martz <zam@zamartz.com>
  */
-class Wp_Woo_Disqus_Admin_Status
-{
-    /**
-     * Incorporate the trait functionalities for Zamartz General in this class
-     * @see     zamartz/helper/trait-zamartz-general.php
-     * 
-     * Incorporate the trait functionalities for API methods in this class
-     * @see     zamartz/helper/trait-zamartz-api-methods.php
-     */
-    use Zamartz_General, Zamartz_API_Methods;
+class Wp_Woo_Disqus_Admin_Status {
 
-    /**
-     * Initialize the class and set its properties.
-     *
-     * @since    1.0.0
-     */
-    public function __construct($woo_checkout_settings_instance)
-    {
-        //Define plugin paramters
-        $this->set_plugin_data($woo_checkout_settings_instance);
+	/**
+	 * This plugin's key in the zamartz_plugin_status list. The add-on's rows filter is named after it.
+	 *
+	 * @since 4.0.0
+	 * @var string
+	 */
+	const STATUS_TABLE_KEY = 'woo_disqus_table';
 
-        //Content display settings for add-ons page
-        add_filter('zamartz_plugin_status', array($this, 'get_status_settings'), 10, 1);
-    }
+	/**
+	 * Prefix of this plugin's options.
+	 *
+	 * @since 4.0.0
+	 * @var string
+	 */
+	private $plugin_input_prefix;
 
+	/**
+	 * The plugin's name as people see it.
+	 *
+	 * @since 4.0.0
+	 * @var string
+	 */
+	private $plugin_display_name;
 
-    /**
-     * Status settings for zamartz admin
-     * 
-     * @since   1.0.0
-     */
-    public function get_status_settings($status_settings_array)
-    {
+	/**
+	 * The plugin version.
+	 *
+	 * @since 4.0.0
+	 * @var string
+	 */
+	private $version;
 
-        $plugin_version = WP_WOO_DIS_COMMENTS_AND_RATINGS_VERSION;
+	/**
+	 * Register the table.
+	 *
+	 * @since 1.0.0
+	 * @param Wp_Woo_Dis_Comments_And_Ratings $core_instance The core plugin object.
+	 */
+	public function __construct( $core_instance ) {
+		$this->plugin_input_prefix = $core_instance->plugin_input_prefix;
+		$this->plugin_display_name = $core_instance->plugin_display_name;
+		$this->version             = $core_instance->version;
 
-        $disqus_comments_toggle = get_option("{$this->plugin_input_prefix}comments_toggle");
-        $disqus_product_detail_toggle = get_option("{$this->plugin_input_prefix}product_detail_toggle");
-        $disqus_product_list_toggle = get_option("{$this->plugin_input_prefix}product_list_toggle");
-        $disqus_shortcode_value = get_option("{$this->plugin_input_prefix}shortcode_value");
+		add_filter( 'zamartz_plugin_status', array( $this, 'get_status_settings' ) );
+	}
 
-        //Define table data
-        $table_section_array = array(
-            'row_head' => array(
-                'title' =>  __($this->plugin_display_name . " Status", "wp-checkout-vis-fields-woo"),
-                'colspan' => 2
-            ),
-            'row_data' => array(
-                array(
-                    'column_data' => array(
-                        __("Plugin Version", "wp-checkout-vis-fields-woo"),
-                        $plugin_version
-                    ),
-                    'tabindex' => 0
-                ),
-                array(
-                    'column_data' => array(
-                        __("Disqus Comment toggle - Product Detail", "wp-checkout-vis-fields-woo"),
-                        $disqus_comments_toggle
-                    ),
-                    'tabindex' => 0
-                ),
-                array(
-                    'column_data' => array(
-                        __("Disqus Comment count toggle - Product Detail", "wp-checkout-vis-fields-woo"),
-                        $disqus_product_detail_toggle
-                    ),
-                    'tabindex' => 0
-                ),
-                array(
-                    'column_data' => array(
-                        __("Disqus Comment count toggle - Product Listing", "wp-checkout-vis-fields-woo"),
-                        $disqus_product_list_toggle
-                    ),
-                    'tabindex' => 0
-                ),
-                array(
-                    'column_data' => array(
-                        __("Disqus Shortcode", "wp-checkout-vis-fields-woo"),
-                        $disqus_shortcode_value
-                    ),
-                    'tabindex' => 0
-                ),
-                array(
-                    'column_data' => array(
-                        __("API Version", "wp-checkout-vis-fields-woo"),
-                        $this->plugin_api_version
-                    ),
-                    'tabindex' => 0
-                ),
-                array(
-                    'column_data' => array(
-                        __("API Authorization", "wp-checkout-vis-fields-woo"),
-                        $this->plugin_api_authorization
-                    ),
-                    'tabindex' => 0
-                )
-            )
-        );
+	/**
+	 * A switch's saved value in words.
+	 *
+	 * @since  4.0.0
+	 * @param  mixed $saved_value The option's value.
+	 * @return string
+	 */
+	public static function describe_switch( $saved_value ) {
+		return 'yes' === $saved_value ? __( 'On', 'woo-dis-comments-and-ratings' ) : __( 'Off', 'woo-dis-comments-and-ratings' );
+	}
 
-        $api_get_response = get_option("{$this->plugin_input_prefix}api_get_response");
-        $cron_schedule_details = $this->get_cron_schedule_details($api_get_response);
-        if (!empty($cron_schedule_details)) {
-            $table_section_array['row_data'][]  = array(
-                'column_data' => array(
-                    __("Cron current run", "wp-checkout-vis-fields-woo"),
-                    $cron_schedule_details['cron_previous_run']
-                ),
-                'tabindex' => 0
-            );
-            $table_section_array['row_data'][]  = array(
-                'column_data' => array(
-                    __("Cron next run", "wp-checkout-vis-fields-woo"),
-                    $cron_schedule_details['cron_next_run']
-                ),
-                'tabindex' => 0
-            );
-        }
+	/**
+	 * One row of the table, escaped.
+	 *
+	 * @since  4.0.0
+	 * @param  string $label The row's label.
+	 * @param  string $value The row's value.
+	 * @return array
+	 */
+	public static function get_status_row( $label, $value ) {
+		return array(
+			'column_data' => array( esc_html( $label ), esc_html( (string) $value ) ),
+			'tabindex'    => 0,
+		);
+	}
 
-        $table_params = array(
-            'class' => 'zamartz-simple-table widefat'
-        );
+	/**
+	 * Add this plugin's table.
+	 *
+	 * @since  1.0.0
+	 * @param  array $status_settings_array The tables other plugins added.
+	 * @return array
+	 */
+	public function get_status_settings( $status_settings_array ) {
+		$status_settings_array = is_array( $status_settings_array ) ? $status_settings_array : array();
+		$prefix                = $this->plugin_input_prefix;
+		$shortname             = get_option( "{$prefix}shortcode_value" );
 
-        $status_settings_array['zamartz_table'] = array(
-            'table_params' => $table_params,
-            'table_section_array' => $table_section_array
-        );
-        return $status_settings_array;
-    }
+		$status_settings_array[ self::STATUS_TABLE_KEY ] = array(
+			'table_params'        => array(
+				'class' => 'zamartz-simple-table widefat',
+			),
+			'table_section_array' => array(
+				'row_head' => array(
+					'title'   => esc_html(
+						/* translators: %s: the plugin's name. */
+						sprintf( __( '%s Status', 'woo-dis-comments-and-ratings' ), $this->plugin_display_name )
+					),
+					'colspan' => 2,
+				),
+				'row_data' => array(
+					self::get_status_row( __( 'Plugin Version', 'woo-dis-comments-and-ratings' ), $this->version ),
+					self::get_status_row( __( 'Comments on product detail pages', 'woo-dis-comments-and-ratings' ), self::describe_switch( get_option( "{$prefix}product_detail_toggle" ) ) ),
+					self::get_status_row( __( 'Comment thread shown', 'woo-dis-comments-and-ratings' ), self::describe_switch( get_option( "{$prefix}show_in_detail" ) ) ),
+					self::get_status_row( __( 'Disqus shortname', 'woo-dis-comments-and-ratings' ), is_string( $shortname ) ? $shortname : '' ),
+					self::get_status_row( __( 'Paid add-on', 'woo-dis-comments-and-ratings' ), defined( 'WOO_DISQUS_PAID_ADD_ON_VERSION' ) ? __( 'Active', 'woo-dis-comments-and-ratings' ) : __( 'Not active', 'woo-dis-comments-and-ratings' ) ),
+				),
+			),
+		);
+		return $status_settings_array;
+	}
 }

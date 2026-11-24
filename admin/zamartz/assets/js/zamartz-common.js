@@ -70,7 +70,8 @@
             $('.zamartz-form-section').each(function () {
                 $(this).removeClass('zamartz-accordion-error');
             });
-            form.find('input:not([type="checkbox"]), textarea, select').each(function () {
+            //A disabled field is not posted and not saved, so it is not checked either
+            form.find('input:not([type="checkbox"]), textarea, select').not(':disabled').each(function () {
                 var element = $(this);
                 var form_accordion = element.closest('.zamartz-form-section');
                 var attr = element.attr('required');
@@ -96,9 +97,12 @@
         mainHandler: function (zamartz_section_type, zamartz_select2_args) {
             var input_prefix = $('.zamartz-wrapper').data('input_prefix');
 
-            $(".zamartz-select2-search-dropdown").each(function () {
-                $(this).select2(zamartz_select2_args);
-            });
+            //select2 comes from WooCommerce; without it the dropdowns stay plain selects
+            if (typeof $.fn.select2 === 'function') {
+                $(".zamartz-select2-search-dropdown").each(function () {
+                    $(this).select2(zamartz_select2_args);
+                });
+            }
 
             $('.zamartz-wrapper #publishing-action input[name=save]').on('click', function (e) {
                 e.preventDefault();
@@ -123,7 +127,7 @@
                     $('#publishing-action .spinner').removeClass('is-active');
                     setTimeout(function () {
                         current_object.removeClass('disabled');
-                        current_object.val('Save Changes');
+                        current_object.val('Save changes');
                     }, 1500);
                     return false;
                 }
@@ -137,9 +141,10 @@
                 });
                 var serialize_data = form.serialize();
                 
-                var pageChk = form.find('input[name=_wp_http_referer]').val();
+                //Checkout Field Visibility's billing screen sends its empty selects differently; kept as it was
+                var pageChk = form.find('input[name=_wp_http_referer]').val() || '';
                 if( pageChk.indexOf("billing_field_visibility") >= 0 ){
-                    form.find('select').each(function () {
+                    form.find('select').not(':disabled').each(function () {
                         if ( $(this).val() == null ) {
                             var name = $(this).attr('name');
                             var encodedUrl = encodeURIComponent(name);
@@ -148,8 +153,13 @@
                     });
                 }
                 else {
-                    form.find('select').each(function () {
-                        if ( $(this).val().length === 0 ) {
+                    form.find('select').not(':disabled').each(function () {
+                        //A chosen option that cannot be picked (disabled) is left out of the post, so the stored value is kept
+                        if ( $(this).find('option:selected:disabled').length > 0 ) {
+                            return;
+                        }
+                        var select_value = $(this).val();
+                        if ( select_value === null || select_value.length === 0 ) {
                             var name = $(this).attr('name');
                             var encodedUrl = encodeURIComponent(name);
                             serialize_data = serialize_data + '&' + encodedUrl;
@@ -158,7 +168,8 @@
                 }
 
                 var data = {
-                    form_data: serialize_data
+                    form_data: serialize_data,
+                    is_network_admin: zamartz_localized_object.is_network_admin
                 }
                 if (typeof form_action != 'undefined') {
                     data['action'] = form_action;
@@ -180,7 +191,7 @@
                         $('#publishing-action .spinner').removeClass('is-active');
                         setTimeout(function () {
                             current_object.removeClass('disabled');
-                            current_object.val('Save Changes');
+                            current_object.val('Save changes');
                         }, 1500);
                         setTimeout(function () {
                             $('#zamartz-message').html('').removeClass();
@@ -242,12 +253,31 @@
                     data: {
                         action: 'wp_zamartz_admin_event_tracker_ajax',
                         btn_type: btn_type,
+                        zamartz_nonce: zamartz_localized_object.event_tracker_nonce,
+                        is_network_admin: zamartz_localized_object.is_network_admin
                     },
                     success: function (response) {
                         var responseData = jQuery.parseJSON(response);
                         if (responseData.success == true) {
                             $('.zamartz-admin-tracker-notice').hide('slow');
                         }
+                    }
+                });
+            });
+
+            /**
+             * The notice's own close button hides it for this user only
+             */
+            $(document).on('click', '.zamartz-admin-tracker-notice .notice-dismiss', function () {
+                $(this).closest('.zamartz-admin-tracker-notice').hide('slow');
+                $.ajax({
+                    url: zamartz_localized_object.ajax_url,
+                    type: 'POST',
+                    data: {
+                        action: 'wp_zamartz_admin_event_tracker_ajax',
+                        btn_type: 'dismiss',
+                        zamartz_nonce: zamartz_localized_object.event_tracker_nonce,
+                        is_network_admin: zamartz_localized_object.is_network_admin
                     }
                 });
             });
@@ -450,7 +480,8 @@
 
             });
 
-            $('#zamartz-status-debug').on('click', function () {
+            $('#zamartz-status-debug').on('click', function (e) {
+                e.preventDefault();
                 var message = $('#zamartz-message');
                 zamartzMain.clear_message(message);
 
@@ -461,9 +492,10 @@
                     type: 'POST',
                     data: {
                         action: input_prefix + 'get_api_status_ajax',
+                        settings_nonce: $('#zamartz_settings_nonce').val(),
+                        is_network_admin: zamartz_localized_object.is_network_admin
                     }
                 }).always(function (json) {
-                    console.log(json);
                     //Hide dashicon spinnger
                     dashicon.hide();
 
@@ -545,6 +577,7 @@
                         option_selected: option_selected,
                         option_value: option_value,
                         is_network_admin: zamartz_localized_object.is_network_admin,
+                        zamartz_nonce: zamartz_localized_object.deactivate_nonce
                     }
                 }).always(function (json) {
 
@@ -556,7 +589,8 @@
                 });
             });
 
-            $('.zamartz-review-now').on('click', function () {
+            $('.zamartz-review-now').on('click', function (e) {
+                e.preventDefault();
                 var current_screen = $(this).data('current_screen');
                 var current_status = $(this).data('current_status');
                 $.ajax({
@@ -565,15 +599,48 @@
                     data: {
                         action: 'zamartz_review_now_ajax',
                         current_screen: current_screen,
-                        current_status: current_status
+                        current_status: current_status,
+                        zamartz_nonce: zamartz_localized_object.review_nonce,
+                        is_network_admin: zamartz_localized_object.is_network_admin
                     }
                 }).always(function (json) {
                     //Get AJAX response
                     var response = jQuery.parseJSON(json);
                     if (response.status === true) {
-                        console.log(response.message);
                         window.location.href = "https://profiles.wordpress.org/zamartz/#content-plugins";
                     }
+                });
+            });
+
+            /** Close a dashboard box (the review request, the paid add-ons notice) **/
+            $('.zamartz-wrapper').on('click', '.zamartz-dismiss-box', function (e) {
+                e.preventDefault();
+                var close_button = $(this);
+                var notice_box = close_button.closest('.zamartz-notice-box');
+                var message_area = $('#zamartz-message').first();
+                close_button.prop('disabled', true);
+                $.ajax({
+                    url: zamartz_localized_object.ajax_url,
+                    type: 'POST',
+                    dataType: 'json',
+                    data: {
+                        action: 'zamartz_dismiss_dashboard_box_ajax',
+                        box_key: close_button.data('box_key'),
+                        zamartz_nonce: zamartz_localized_object.dismiss_box_nonce,
+                        is_network_admin: zamartz_localized_object.is_network_admin
+                    }
+                }).done(function (response) {
+                    if (response && response.success === true) {
+                        notice_box.remove();
+                        //Keyboard focus would be lost with the box: move it to the status line, which announces the result
+                        message_area.text(zamartz_localized_object.box_closed_message).attr('tabindex', '-1').trigger('focus');
+                        return;
+                    }
+                    close_button.prop('disabled', false);
+                    message_area.text(zamartz_localized_object.box_close_failed_message);
+                }).fail(function () {
+                    close_button.prop('disabled', false);
+                    message_area.text(zamartz_localized_object.box_close_failed_message);
                 });
             });
 
@@ -614,43 +681,12 @@
                 }
             });
         },
+        /**
+         * The right rail stays in view with CSS (position: sticky) since 2.4.0,
+         * so there is no scroll handler. Kept, doing nothing, because older
+         * plugin scripts call zamartzMain.init(), which calls it.
+         */
         affixHandler: function () {
-            $(document).ready(function () {
-
-                var toggleAffix = function (affixElement, scrollElement, wrapper, custom_height_add) {
-
-                    var height = affixElement.outerHeight(),
-                        top = wrapper.offset().top - custom_height_add;
-
-                    if (scrollElement.scrollTop() >= top) {
-                        wrapper.height(height);
-                        affixElement.addClass("affix");
-                    } else {
-                        affixElement.removeClass("affix");
-                        wrapper.height('auto');
-                    }
-
-                };
-
-
-                $('[data-toggle="affix"]').each(function () {
-                    var ele = $(this),
-                        wrapper = $('<div></div>'),
-                        custom_height_add = 0;
-                    if (ele.data('custom-affix-height')) {
-                        custom_height_add = ele.data('custom-affix-height')
-                    }
-
-                    ele.before(wrapper);
-                    $(window).on('scroll resize', function () {
-                        toggleAffix(ele, $(this), wrapper, custom_height_add);
-                    });
-
-                    // init
-                    toggleAffix(ele, $(window), wrapper, custom_height_add);
-                });
-
-            });
         }
     };
     zamartzMain.init();

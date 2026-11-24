@@ -1,23 +1,52 @@
+/**
+ * Loads the Disqus comment thread on a product page.
+ *
+ * Reads woo_disqus_config_settings, sent by the plugin: url, identifier and
+ * title of the page, the Disqus shortname, and custom_detail_placement (a CSS
+ * selector to put the thread into, or false).
+ *
+ * Loaded in the footer, so the page is already there.
+ */
+( function () {
+	'use strict';
 
-var disqus_config = function () {
-    this.page.url = woo_disqus_config_settings.url;
-    this.page.identifier = woo_disqus_config_settings.identifier;
-    this.page.title = woo_disqus_config_settings.title;
-    this.callbacks.onNewComment = [function () {
-        DISQUSWIDGETS.getCount({ reset: true });
-    }];
-};
-jQuery(document).ready(function ($) {
-    if (jQuery('#disqus_thread').length === 0 && woo_disqus_config_settings.custom_detail_placement != false) {
-        jQuery(woo_disqus_config_settings.custom_detail_placement).html('<div id="disqus_thread"></div>');
-        jQuery(woo_disqus_config_settings.custom_detail_placement).html(jQuery(woo_disqus_config_settings.custom_detail_placement).html() + '<div id="disqus_thread"></div>');
-    }
+	var settings = window.woo_disqus_config_settings;
+	if ( ! settings || ! settings.shortname ) {
+		return;
+	}
 
-    (function () {
-        var d = document, s = d.createElement('script');
+	window.disqus_config = function () {
+		this.page.url = settings.url;
+		this.page.identifier = settings.identifier;
+		this.page.title = settings.title;
+		this.callbacks.onNewComment = [
+			function () {
+				// The comment counts are only on the page when the paid add-on put them there.
+				if ( window.DISQUSWIDGETS && typeof window.DISQUSWIDGETS.getCount === 'function' ) {
+					window.DISQUSWIDGETS.getCount( { reset: true } );
+				}
+			},
+		];
+	};
 
-        s.src = '//' + woo_disqus_config_settings.shortname + '.disqus.com/embed.js';
+	// The thread goes where the page drew it; a custom target gets one thread element added at its end.
+	if ( ! document.getElementById( 'disqus_thread' ) && settings.custom_detail_placement ) {
+		var target = null;
+		try {
+			target = document.querySelector( settings.custom_detail_placement );
+		} catch ( error ) {
+			target = null;
+		}
+		if ( target ) {
+			var thread = document.createElement( 'div' );
+			thread.id = 'disqus_thread';
+			target.appendChild( thread );
+		}
+	}
 
-        (d.head || d.body).appendChild(s);
-    })();
-});
+	var script = document.createElement( 'script' );
+	script.src = 'https://' + encodeURIComponent( settings.shortname ) + '.disqus.com/embed.js';
+	script.setAttribute( 'data-timestamp', String( Date.now() ) );
+	script.async = true;
+	( document.head || document.body ).appendChild( script );
+} )();

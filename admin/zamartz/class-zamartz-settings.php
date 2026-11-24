@@ -30,44 +30,77 @@ class Zamartz_Settings
 	private $zamartz_settings_path;
 
 	/**
+	 * Old tab slugs that now open another tab. Extensions was merged into Plugins in 2.4.0.
+	 *
+	 * @since    2.4.0
+	 */
+	const TAB_ALIASES = array(
+		'extensions' => 'plugins',
+	);
+
+	/**
+	 * The tabs: General | Plugins | Paid Add-Ons.
+	 *
+	 * The Paid Add-Ons tab keeps the slug "addons": its class, its
+	 * sub-navigation key and every older link use it.
+	 *
+	 * @since    2.4.0
+	 * @return   array
+	 */
+	public function get_tab_list()
+	{
+		return array(
+			array(
+				'title' => __('General', 'woo-dis-comments-and-ratings'),
+				'slug' => 'general'
+			),
+			array(
+				'title' => __('Plugins', 'woo-dis-comments-and-ratings'),
+				'slug' => 'plugins'
+			),
+			array(
+				'title' => __('Paid Add-Ons', 'woo-dis-comments-and-ratings'),
+				'slug' => 'addons'
+			),
+		);
+	}
+
+	/**
+	 * The tab to open: the one in the address, after old slugs are mapped, or the default.
+	 *
+	 * @since    2.4.0
+	 * @param    string    $requested_tab    The tab slug from the address.
+	 * @param    array     $tab_list         The tabs.
+	 * @param    string    $default_tab      The tab opened when the address names none, or one that does not exist.
+	 * @return   string
+	 */
+	public static function resolve_tab($requested_tab, $tab_list, $default_tab)
+	{
+		$requested_tab = (string) $requested_tab;
+		if (isset(self::TAB_ALIASES[$requested_tab])) {
+			$requested_tab = self::TAB_ALIASES[$requested_tab];
+		}
+		$allowed_tabs = array_map(
+			static function ($tab) {
+				return $tab['slug'];
+			},
+			$tab_list
+		);
+		return in_array($requested_tab, $allowed_tabs, true) ? $requested_tab : $default_tab;
+	}
+
+	/**
 	 * Initialize the class and set its properties.
 	 *
 	 * @since    1.0.0
 	 */
 	public function init()
 	{
+		$this->zamartz_settings_path = dirname(__FILE__) . '/settings';
 
-		$base_plugin_path = plugin_dir_path(dirname(__FILE__));
-		$this->zamartz_settings_path = $base_plugin_path . '/zamartz/settings';
-
-		$tab_list = array(
-			array(
-				'title' => 'General',
-				'slug' => 'general'
-			),
-			array(
-				'title' => 'Extensions',
-				'slug' => 'extensions'
-			),
-			array(
-				'title' => 'Plugins',
-				'slug' => 'plugins'
-			),
-			array(
-				'title' => 'Add-ons',
-				'slug' => 'addons'
-			),
-		);
-
-		$current_tab = filter_input(INPUT_GET, 'tab', FILTER_SANITIZE_STRING);
-		if (empty($current_tab)) {
-			$current_tab = 'general';
-		}
-
-		$current_section = filter_input(INPUT_GET, 'section', FILTER_SANITIZE_STRING);
-		if (empty($current_section)) {
-			$current_section = '';
-		}
+		$tab_list = $this->get_tab_list();
+		$current_tab = self::resolve_tab(get_zamartz_requested_value('tab'), $tab_list, 'general');
+		$current_section = get_zamartz_requested_value('section');
 
 		//Get settings of the current accessed page
 		$page_settings = $this->get_page_content($current_tab, $current_section);
@@ -85,22 +118,20 @@ class Zamartz_Settings
 	 */
 	public function get_page_content($current_tab, $current_section)
 	{
-		//Add respective class file
+		if (empty($this->zamartz_settings_path)) {
+			$this->zamartz_settings_path = dirname(__FILE__) . '/settings';
+		}
+		$current_tab = self::resolve_tab($current_tab, $this->get_tab_list(), 'general');
+
+		//The tab comes from a fixed list, so the file name cannot point anywhere else
 		require_once $this->zamartz_settings_path . "/class-zamartz-settings-{$current_tab}.php";
-
-		//Dynamically define class name
 		$class_name = 'Zamartz_Settings_' . ucfirst($current_tab);
-
-		//Class instantiate
 		$zamartz_settings = new $class_name;
 
-		//Initialize class core settings
-		$zamartz_settings->init();
-
-		//Get page content settings
-		$page_content_settings = $zamartz_settings->get_page_settings();
+		//Initialize class core settings: only the section being viewed is built where the plugin allows it
+		$zamartz_settings->init($current_section);
 
 		//Return settings
-		return $page_content_settings;
+		return $zamartz_settings->get_page_settings();
 	}
 }

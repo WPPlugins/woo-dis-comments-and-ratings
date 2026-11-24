@@ -1,208 +1,181 @@
-=== eCommerce Comments and Ratings ===
-
-Author: Zachary A. Martz
+=== Comments and Ratings for eCommerce ===
 Contributors: zamartz
-Donate link: http://bt.zamartz.com/woodisext
-Tags:  comments, ratings, zamartz
-Requires at least: 5.0.0
-Tested up to: 6.8.2
-Requires WooCommerce at least: 5.0.0
-Tested WooCommerce up to: 9.9.5
-Stable Tag: 3.1.1
-Requires PHP: 7.0
-License: GPLv3
-eCommerce Disqus Comments and Ratings gives you better control over palcement
+Tags: disqus, comments, woocommerce, product reviews, ratings
+Requires at least: 7.0
+Tested up to: 7.1
+Requires PHP: 7.4
+WC requires at least: 11.3
+WC tested up to: 11.3
+Stable tag: 4.0.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Shows the Disqus comment thread on WooCommerce product pages, in its own product tab, next to your WooCommerce reviews.
 
 == Description ==
 
-Rebuilt from the ground up, the eCommerce Discus Comments and Ratings is packed with even more features.
+When the Disqus plugin is active it replaces the comment form everywhere, including WooCommerce product reviews, and loads its scripts on product list and product pages where they cause errors. Comments and Ratings for eCommerce puts Disqus where it belongs on a shop:
 
-The plugin adds administrative functionality to the eCommerce settings allowing you to target where the comment thread and comment counts can be displayed.
+* The Disqus comment thread in a "Comments" tab on each product page, beside the WooCommerce "Reviews" tab, so both work.
+* The Disqus plugin's own comments and scripts kept off product pages, so they do not clash with this plugin's thread.
+* Each product's thread is linked to Disqus by the product's WordPress post ID.
 
-This allows you to show how customers are conversing over your products. It is great for digital downloads and a community forum for self-service support and suggested enhancements.
+Everything above is free and complete. Nothing in this plugin is locked or needs a license.
 
-This adds additional functionality and support to the legacy plugin eCommerce Disqus. Users of the legacy plugin that have a paid version of this extension will have a one click option to import their previous rules
+The settings are under ZAMARTZ > Settings > Plugins > Comments and Ratings for eCommerce, and the same settings are under WooCommerce > Settings > Products > Disqus Comments. Administrators and WooCommerce Shop Managers can change them.
 
-**Place the Disqus Comment Thread on Product page:**
+= Paid add-on =
 
-* Free = Corrects Native Disqus plugin from loading in a way that causes errors across PLP & PDP
-* ree = Add a new tab to PDP for Disqus Comment Thread to show
-* Paid = Replace Comments tab with Disqus Comment Thread
-* Paid = Add Disqus Comment Thread under the product tabs
-* Paid = Add Disqus Comment Thread under product summary
-* Paid = Custom Target where to insert Disqus Comment Thread on page
-* Paid = Import legacy plugin settings for easy activation
+A separate paid add-on, sold on zamartz.com, adds more. It is a second plugin that you install beside this one; its settings appear in the same places as the free ones. [Comments and Ratings for eCommerce: Paid Add-On](https://zamartz.com/product/woocommerce-disqus-comments-and-ratings/) adds:
 
-**Show Comment count on PLP and PDP:**
+* More places for the comment thread: in place of the Reviews tab, under the product tabs, under the product summary, or inside any element you choose with a CSS selector.
+* Comment counts on product pages (below the title, below the SKU, below the price, or a CSS selector) and on the shop and category pages (above or below each product title, or a CSS selector).
+* Other identifiers for linking products to Disqus: the parent SKU, the variant SKU or the product slug, for the whole shop or per product, or one typed per product.
+* A "Disqus Comments" box on each product's edit screen, with "Turn Disqus off on this product" and the product's own identifier.
+* "Use the Disqus plugin's shortname" to fill the shortname in for you.
+* Import of the setting from the older Woo Disqus Comments and Ratings plugin.
+* A network admin screen on multisite.
 
-* Paid = Add Discus Comment Count on the PLP with default placements
-* Paid = Custom target  Discus Comment Count on the PLP
-* Paid = Add Discus Comment Count on the PDP with default placements
-* Paid = Custom target  Discus Comment Count on the PDP
+= What this plugin sends elsewhere =
 
-**Adds Network Support:**
-
-* Paid = Manage all of your sites main activation of core features from the network admin
-* Paid = Quick links from the network admin to each sites detail setting pages
-
-**Multiple Ways to Identify your post IDs:**
-
-* Wordpress Post ID (default - free)
-* Product Parent SKU (paid)
-* Variant SKU (paid)
-* Product Wordpress Slug (paid)
-
-This allows you to target how comments are rolled up and displayed from Disqus.
+* Disqus: on product pages with the thread switched on, the visitor's browser loads the comment thread from your-shortname.disqus.com. That is how Disqus works; see the [Disqus privacy policy](https://help.disqus.com/en/articles/1717103-disqus-privacy-policy).
+* zamartz.com: only if a site administrator says yes to "Share anonymous events" in the ZAMARTZ admin (asked once, changeable under ZAMARTZ > Settings > General). The events are activate, deactivate (with the reason chosen, if any), delete, and a click on "Review Now". Each sends the plugin's name, the event, and a one-way hash of the site address; never the address itself, an email, a user or order details. Saying no sends nothing. See the [Zamartz privacy policy](https://zamartz.com/privacy-policy/).
+* The ZAMARTZ dashboard shows news from zamartz.com only after the same yes, or when you click "Load them now".
 
 == Installation ==
 
-* Maual Upload to Server - the entire ‘woocommerce-disqus-comments-and-ratings’ folder to the '/wp-content/plugins/' directory 
-* Manual Upload throug Worpdress - Install by droping .zip throug Plugins -> Add New -> Upload Plugin -> Select File or
-* Auto through Wordpress Plugin Directory
-
-== Activation ==
-
-1. Install and Activate Plugin through the 'Plugins' menu in WordPress
-1. Goto Settings in  YourSiteDomain/wp-admin/admin.php?page=wc-settings&tab=products&section=disqus_comments_and_ratings
-1. Free - Use Select Option and Save
-1. Advanced - Add API Cridentials and Save
-1. Advanced - Activate API
-1. Advanced - Choose Setting for Both Reviews and Comments and Save
+1. Install and activate WooCommerce and the Disqus plugin (Disqus Comment System), and set Disqus up for your site.
+2. Install this plugin from Plugins > Add New, and activate it.
+3. Go to WooCommerce > Settings > Products > Disqus Comments (or ZAMARTZ > Settings > Plugins).
+4. Enter your Disqus shortname, switch on "Use Disqus on product pages" and "Show the comment thread", and save.
 
 == Frequently Asked Questions ==
 
-= I am not seeing how to activate my API Key in Settings =
+= I do not see the Comments tab on my product page =
 
-Make sure that you have all 3 required fields filled out and that you have save the options.
+Check that the product's comments are open (the product's Advanced tab, "Enable reviews") and that your theme shows WooCommerce product tabs. With the paid add-on, also check that the product's "Turn Disqus off on this product" switch is off.
 
-= How do I find my API Key and/or Disable and/or Create a New Key? =
+= Where is my paid license? =
 
-Login to your purchase at zamartz.com and goto the account settings.
-
-= What if I save over my settings and cannot use the API key? =
-
-Uninstall the plugin and Reinstall it. Then login to your purchase at zamartz.com and goto the account settings to Disable the old API Key and Create a New one.
-
-= I am not seeing the comment tabs on my product page =
-
-Make sure that a "Reviews" tab has been added to your eCommerce Theme Template and that Comments for the specific product are not turned off. Option for product specific products are in product -> options -> advnaced
+From version 4.0.0 the paid features are in a separate paid add-on. Your license and settings are kept on your site. Download the add-on from your account on zamartz.com, install it beside this plugin, and the paid features come back with no need to enter the license again.
 
 == Screenshots ==
 
-1. Bumber screenshot- for eCommerce Disqus Comments and Ratings `/assets/screenshot-1.png`
-2. Admin WooCommerce - Shows all Active Paid & Free features for Product Deatil pages and Product List page comment count displays, includeing comment thread `/assets/screenshot-2.png`
-3. Admin ZAMARTZ - When API is active field for Option for Both Disqus Comments and Ratings Shown `/assets/screenshot-3.png`
-4. Front End - Comment count custom inserted on the PLP Product List Page `/assets/screenshot-4.png`
-5. Front End - Comment count custom inserted on the PDP Product Detail Page `/assets/screenshot-5.png`
-6. Product Page - Fix of Standard Ratings when Disqus is Active `/assets/screenshot-6.png`
-7. Product Page - Fix of Disqus Ratings when Disqus is Active `/assets/screenshot-7.png`
-8. Product Page - Option for both Ratings and Disqus Comments Active `/assets/screenshot-8.png`
-9. Product Page - Network Admin view of all your ZAMARTZ extensions to easily manage `/assets/screenshot-9.png`
-10. Product Page - Network Admin highlevel areas to mangage from one location `/assets/screenshot-10.png`
+1. The settings under WooCommerce > Settings > Products > Disqus Comments.
+2. The Disqus comment thread in its own tab beside the WooCommerce reviews.
 
 == Changelog ==
 
-= 1.0 =
+= 4.0.0 =
 
-* Original Upload
+This is a major update.
 
-= 1.0.1 =
-
-* Dubug Erorr with URL query Fixed
-
-= 1.0.2 =
-
-* Upload Error Fix
-
-= 1.0.3 =
-
-* Upload Error Fix
-
-= 1.0.4 =
-
-* Upload Error Fix Working
-
-= 1.0.5 =
-
-* Compatabilty upgrade with new disqus js
-
-= 1.0.6 =
-
-* File Versioning Updates
-
-= 1.0.7 =
-
-* Plugin URL Correction
-
-= 1.1.0 =
-
-* Update to HTTP call to HTTPS when needed
-
-= 1.1.1 =
-
-* Update for free version hide toggel
-
-= 1.1.2 =
-
-* Removed douple call on post pages of discus primary JS
-
-= 1.2.0 =
-
-* updated insertion to stop Disqus native enque and detect comments via WP_Comment
-
-= 2.0.0 =
-
-* Major upgrades the the plugin that will allow it to be stand alone or integrate with maind disqus plugin, including event more paid features like comment counts on the Product List Pages and Product Detail Pages
-
-= 2.0.1 =
-
-* Bugix for set_plugin_api_data() error
-
-= 2.0.2 =
-
-* Design and Opt-in Updates
-
-= 2.0.3 =
-
-* fix, Notice: Undefined property: Woo_Disqus_Comments_Front
-
-* improvement, Hide accordian tab "Product Detail Pages"
-
-= 2.0.4 =
-
-* core ZAMARTZ Update
-
-* fixed bugs with indivdial pdp disablement
-
-* fixed bug with custome placement on pdp
-
-= 2.0.5 =
-
-* core ZAMARTZ Update for API
-
-* Tested for wordpress latest 6.0.x
-
-* Tested for woocommerce lateste 6.x.x
-
-= 3.0.0 =
-
-* Level set (no substantial updates)
-
-= 3.1.0 =
-
-* Security enhancement: Fixed path traversal vulnerability in admin settings
-* Improved input validation for admin settings tabs
-* Enhanced security for file inclusion in admin area
-* Updated compatibility with latest WordPress and WooCommerce versions
+* Changed: the paid features moved to a separate paid add-on, available from zamartz.com. This plugin no longer holds license code or contacts zamartz.com for licenses. Sites with a paid license keep their license and settings, and see a one-time notice with the link to the add-on.
+* Changed: the "Disqus Comments" box on the product edit screen ("Turn Disqus off on this product" and the product's own identifier) is part of the paid add-on, as it was paid in 3.1.1. This plugin shows no box on the product edit screen. A product's saved "Turn Disqus off" applies only with the add-on and an active license; without them it is ignored, and kept, not deleted.
+* Changed: one settings section, shown both under ZAMARTZ > Settings > Plugins and under WooCommerce > Settings > Products > Disqus Comments, with one save. WooCommerce Shop Managers can now save it.
+* Changed: the ZAMARTZ admin updated to 2.4.1 (security fixes, assets loaded only where needed, translated with this plugin's own text domain).
+* Changed: the text domain is now woo-dis-comments-and-ratings, the plugin's WordPress.org slug, so WordPress.org language packs apply.
+* Fixed: a settings save could write any option whose name contained the plugin's prefix, license options included; it now saves only this plugin's listed settings.
+* Fixed: the Status screen showed the "comments" and "comment count" switches under each other's names.
+* Fixed: on WooCommerce's block product template, when the Product Details block draws no tab for the comments (for example with WooCommerce's compatibility layer switched off), the thread now goes just after that block instead of nowhere, and a page never gets two thread elements.
+* Fixed: an empty script was loaded on every page of the site; the plugin now loads its script only on product pages with the thread, and nothing on other pages.
+* Fixed: the admin script and style loaded on every admin screen.
+* Fixed: on a site in another language, a translated "Free" label could switch features on or off.
+* Fixed: deleting the plugin left settings, per-product values and the scheduled license check behind.
+* Fixed: the Disqus shortname is checked (letters, digits, hyphens) before it is used in a web address.
+* Compatible with WordPress 7.1, WooCommerce 11.3, PHP 7.4 to 8.5, WooCommerce order storage in custom tables and the cart and checkout blocks.
 
 = 3.1.1 =
 
-* updated to support new product Ids - note you may have to login to your account to retreive your new ID and activate your plugin again.
+* Updated to support new product IDs. You may have to log in to your account to retrieve your new ID and activate your plugin again.
+
+= 3.1.0 =
+
+* Security: fixed a path traversal in the admin settings.
+* Improved input checks for the admin settings tabs.
+* Updated compatibility with the latest WordPress and WooCommerce.
+
+= 3.0.0 =
+
+* Level set (no substantial updates).
+
+= 2.0.5 =
+
+* ZAMARTZ core update for the API.
+* Tested with WordPress 6.0 and WooCommerce 6.
+
+= 2.0.4 =
+
+* ZAMARTZ core update.
+* Fixed turning Disqus off on single products.
+* Fixed the custom placement on product pages.
+
+= 2.0.3 =
+
+* Fixed "Undefined property: Woo_Disqus_Comments_Front".
+* The "Product Detail Pages" section can be hidden.
+
+= 2.0.2 =
+
+* Design and opt-in updates.
+
+= 2.0.1 =
+
+* Fixed an error in set_plugin_api_data().
+
+= 2.0.0 =
+
+* Major update: works on its own or with the Disqus plugin, with paid comment counts on product list and product pages.
+
+= 1.2.0 =
+
+* Stops the Disqus plugin's own loading and detects comments through WP_Comment.
+
+= 1.1.2 =
+
+* Removed a second load of the Disqus script on post pages.
+
+= 1.1.1 =
+
+* Free version switch update.
+
+= 1.1.0 =
+
+* HTTP calls use HTTPS when needed.
+
+= 1.0.7 =
+
+* Plugin address correction.
+
+= 1.0.6 =
+
+* File versioning updates.
+
+= 1.0.5 =
+
+* Compatibility with the new Disqus script.
+
+= 1.0.4 =
+
+* Upload error fix.
+
+= 1.0.3 =
+
+* Upload error fix.
+
+= 1.0.2 =
+
+* Upload error fix.
+
+= 1.0.1 =
+
+* Fixed a debug error with the URL query.
+
+= 1.0 =
+
+* First release.
 
 == Upgrade Notice ==
 
-Please upgrade for new features and improved functionality
-
-== Buy Updgrade ==
-
-Purchase the Advanced option to allow both Commenting and Reviews on the Same Product = [WooCommerce Disqus Comments and Ratings](https://zamartz.com/product/woocommerce-disqus-comments-and-ratings)
+= 4.0.0 =
+Major update. Paid features now come from a separate paid add-on on zamartz.com; your license and settings are kept. Paid users: install the add-on (from your zamartz.com account) to keep the paid features. Free features keep working with no action.

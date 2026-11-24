@@ -1,87 +1,72 @@
 <?php
-
 /**
- * The plugin bootstrap file
+ * Plugin bootstrap file.
  *
  * @link              https://zamartz.com
  * @since             1.0.0
  * @package           Wp_Woo_Dis_Comments_And_Ratings
  *
  * @wordpress-plugin
- * Plugin Name:       Comments and Ratings for eCommerce
- * Plugin URI:        https://zamartz.com/product/
- * Description:       Allows the user to choose if they want eCommerce Disqus Comments to override ratings with the Disqus comments or disable Disqus on product pages.
- * Version:           3.1.1
- * Author:            Zachary Martz
- * Author URI:        https://zamartz.com
- * License:           GPL-2.0+
- * License URI:       http://www.gnu.org/licenses/gpl-2.0.txt
- * Text Domain:       wp-dis-comments-and-ratings-woo
- * Domain Path:       /languages
+ * Plugin Name:          Comments and Ratings for eCommerce
+ * Plugin URI:           https://zamartz.com/product/woocommerce-disqus-comments-and-ratings/
+ * Description:          Shows the Disqus comment thread on WooCommerce product pages in its own product tab, and stops the Disqus plugin from drawing its own comments on products. A separate paid add-on adds more placements, comment counts and product identifiers.
+ * Version:              4.0.0
+ * Requires at least:    7.0
+ * Requires PHP:         7.4
+ * Requires Plugins:     woocommerce
+ * Author:               Zachary Martz
+ * Author URI:           https://zamartz.com
+ * License:              GPL-2.0-or-later
+ * License URI:          https://www.gnu.org/licenses/gpl-2.0.html
+ * Text Domain:          woo-dis-comments-and-ratings
+ * Domain Path:          /languages
+ * WC requires at least: 11.3
+ * WC tested up to:      11.3
  */
 
 // If this file is called directly, abort.
-if (!defined('WPINC')) {
-	die;
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Current plugin version. The paid add-on reads this to know the free plugin is here and new enough.
+ */
+define( 'WP_WOO_DIS_COMMENTS_AND_RATINGS_VERSION', '4.0.0' );
+
+/**
+ * Full path to this file.
+ */
+define( 'WP_WOO_DIS_COMMENTS_AND_RATINGS_FILE', __FILE__ );
+
+/**
+ * The plugin's folder name.
+ */
+define( 'WP_WOO_DIS_COMMENTS_AND_RATINGS_DIR_SLUG', plugin_basename( __DIR__ ) );
+
+/**
+ * The plugin's folder and main file, as WordPress names the plugin.
+ */
+define( 'WP_WOO_DIS_COMMENTS_AND_RATINGS_DIR_FILE_SLUG', plugin_basename( __FILE__ ) );
+
+/*
+ * Every Zamartz plugin ships a copy of the shared Zamartz admin. Each one adds
+ * its copy to this list, and the newest copy is the one that gets loaded.
+ */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Shared with the other Zamartz plugins, which all use this name.
+global $zamartz_admin_version;
+if ( ! isset( $zamartz_admin_version ) || ! is_array( $zamartz_admin_version ) ) {
+	$zamartz_admin_version = array(); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 }
 
-/**
- * Currently plugin version.
- */
-define('WP_WOO_DIS_COMMENTS_AND_RATINGS_VERSION', '3.1.1');
+require_once __DIR__ . '/includes/class-wp-dis-comments-and-ratings-woo.php';
+
+register_activation_hook( __FILE__, array( 'Wp_Woo_Dis_Comments_And_Ratings', 'activate' ) );
 
 /**
- * Current plugin directory slug
- */
-define('WP_WOO_DIS_COMMENTS_AND_RATINGS_DIR_SLUG', plugin_basename(dirname(__FILE__)));
-
-/**
- * Current plugin file path with directory slug
- */
-define('WP_WOO_DIS_COMMENTS_AND_RATINGS_DIR_FILE_SLUG', plugin_basename(__FILE__));
-
-if (!isset($zamartz_admin_version)){
-	$zamartz_admin_version = array();
-}
-
-/**
- * The code that runs during plugin activation.
- * This action is documented in includes/class-wp-dis-comments-and-ratings-woo-activator.php
- */
-function activate_wp_woo_dis_comments_and_ratings()
-{
-	require_once plugin_dir_path(__FILE__) . 'includes/class-wp-dis-comments-and-ratings-woo-activator.php';
-	Wp_Woo_Dis_Comments_And_Ratings_Activator::activate();
-}
-
-/**
- * The code that runs during plugin deactivation.
- * This action is documented in includes/class-wp-dis-comments-and-ratings-woo-deactivator.php
- */
-function deactivate_wp_woo_dis_comments_and_ratings()
-{
-	require_once plugin_dir_path(__FILE__) . 'includes/class-wp-dis-comments-and-ratings-woo-deactivator.php';
-	Wp_Woo_Dis_Comments_And_Ratings_Deactivator::deactivate();
-}
-
-register_activation_hook(__FILE__, 'activate_wp_woo_dis_comments_and_ratings');
-register_deactivation_hook(__FILE__, 'deactivate_wp_woo_dis_comments_and_ratings');
-
-/**
- * The core plugin class that is used to define internationalization,
- * admin-specific hooks, and public-facing site hooks.
- */
-require plugin_dir_path(__FILE__) . 'includes/class-wp-dis-comments-and-ratings-woo.php';
-
-/**
- * Begins execution of the plugin.
+ * Start the plugin.
  *
- * @since    1.0.0
+ * @since 1.0.0
  */
-function run_wp_woo_dis_comments_and_ratings()
-{
-
-	$plugin = new Wp_Woo_Dis_Comments_And_Ratings();
-	$plugin->run();
+function run_wp_woo_dis_comments_and_ratings() {
+	$GLOBALS['wp_woo_dis_comments_and_ratings'] = new Wp_Woo_Dis_Comments_And_Ratings();
 }
 run_wp_woo_dis_comments_and_ratings();

@@ -21,19 +21,91 @@ class Zamartz_Status
 	/**
 	 * Initialize the class and set its properties.
 	 *
+	 * Draws the site's table first (WordPress, PHP and WooCommerce versions,
+	 * and which copy of the shared admin is running), then one table per
+	 * plugin from the zamartz_plugin_status filter. A paid add-on adds rows
+	 * to its plugin's table with zamartz_plugin_status_rows_<table key>, where
+	 * the key is the one the plugin used in the zamartz_plugin_status array
+	 * (for example "woo_checkout_table"). Everything printed is escaped; this
+	 * screen is what customers screenshot for support, so it never shows a
+	 * license key, email or password.
+	 *
 	 * @since    1.0.0
 	 */
 	public function init()
 	{
+		echo '<div class="wrap zamartz-status">';
+		echo '<h1>' . esc_html__('ZAMARTZ Status', 'woo-dis-comments-and-ratings') . '</h1>';
+
+		$site_table = $this->get_site_status_table();
+		echo $this->generate_simple_table_html($site_table['table_section_array'], $site_table['table_params']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped as it is built.
 
 		$status_settings_array = apply_filters('zamartz_plugin_status', array());
-
-		foreach($status_settings_array as $settings){
-
+		foreach ((array) $status_settings_array as $table_key => $settings) {
+			if (!is_array($settings) || !isset($settings['table_section_array']) || !is_array($settings['table_section_array'])) {
+				continue;
+			}
 			$table_section_array = $settings['table_section_array'];
-			$table_params = $settings['table_params'];
-			
-			echo $data = $this->generate_simple_table_html($table_section_array, $table_params);
+			if (is_string($table_key)) {
+				$row_data = isset($table_section_array['row_data']) ? (array) $table_section_array['row_data'] : array();
+				$table_section_array['row_data'] = (array) apply_filters('zamartz_plugin_status_rows_' . $table_key, $row_data, $table_key);
+			}
+			$table_params = isset($settings['table_params']) && is_array($settings['table_params']) ? $settings['table_params'] : array();
+
+			echo $this->generate_simple_table_html($table_section_array, $table_params); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped as it is built.
 		}
+		echo '</div>';
+	}
+
+	/**
+	 * The site's table: what support needs to know before anything else.
+	 *
+	 * @since    2.4.0
+	 * @return   array   'table_section_array' and 'table_params', as the zamartz_plugin_status filter uses.
+	 */
+	public function get_site_status_table()
+	{
+		$copy_in_use = get_zamartz_admin_copy_in_use();
+		$supplied_by = $copy_in_use ? $copy_in_use['plugin_folder'] : __('Unknown', 'woo-dis-comments-and-ratings');
+
+		$other_copies = array();
+		foreach (get_zamartz_admin_copies() as $copy) {
+			if ($copy_in_use && $copy['path'] === $copy_in_use['path']) {
+				continue;
+			}
+			/* translators: 1: a plugin's folder name, 2: the version its copy announces. */
+			$other_copies[] = sprintf(__('%1$s (announces %2$s)', 'woo-dis-comments-and-ratings'), $copy['plugin_folder'], $copy['version']);
+		}
+
+		$status_rows = array(
+			__('WordPress version', 'woo-dis-comments-and-ratings') => get_bloginfo('version'),
+			__('PHP version', 'woo-dis-comments-and-ratings') => PHP_VERSION,
+			__('WooCommerce version', 'woo-dis-comments-and-ratings') => defined('WC_VERSION') ? WC_VERSION : __('Not active', 'woo-dis-comments-and-ratings'),
+			__('ZAMARTZ admin version in use', 'woo-dis-comments-and-ratings') => defined('WP_ZAMARTZ_ADMIN_VERSION') ? WP_ZAMARTZ_ADMIN_VERSION : '',
+			__('ZAMARTZ admin supplied by', 'woo-dis-comments-and-ratings') => $supplied_by,
+			__('Other copies on this site', 'woo-dis-comments-and-ratings') => empty($other_copies) ? __('None', 'woo-dis-comments-and-ratings') : implode(', ', $other_copies),
+			__('Sharing with zamartz.com', 'woo-dis-comments-and-ratings') => get_option('wp_zamartz_admin_event_tracker') === 'yes' ? __('On', 'woo-dis-comments-and-ratings') : __('Off', 'woo-dis-comments-and-ratings'),
+		);
+
+		$row_data = array();
+		foreach ($status_rows as $label => $value) {
+			$row_data[] = array(
+				'column_data' => array(esc_html($label), esc_html((string) $value)),
+				'tabindex' => 0,
+			);
+		}
+
+		return array(
+			'table_params' => array(
+				'class' => 'zamartz-simple-table widefat',
+			),
+			'table_section_array' => array(
+				'row_head' => array(
+					'title' => esc_html__('This site', 'woo-dis-comments-and-ratings'),
+					'colspan' => 2,
+				),
+				'row_data' => $row_data,
+			),
+		);
 	}
 }

@@ -1,460 +1,349 @@
 <?php
-
 /**
- * The class is responsible for adding sections inside the WooCommerce product page on the front-end.
+ * The Disqus comment thread on WooCommerce product pages.
  *
  * @link       https://zamartz.com
  * @since      1.0.0
  *
  * @package    Wp_Woo_Dis_Comments_And_Ratings
- * @subpackage Wp_Woo_Dis_Comments_And_Ratings/admin
+ * @subpackage Wp_Woo_Dis_Comments_And_Ratings/public
  */
+
+defined( 'ABSPATH' ) || exit;
 
 /**
- * Functionality for front-end checkout page to hide/display fields based on defined
- * admin ruleset settings
+ * Puts the Disqus comment thread on single product pages, in a "Comments" product tab.
  *
+ * On WooCommerce's block product template the tab is drawn by the Product
+ * Details block (as a tab or an accordion item); if that block draws no tab
+ * for it, the thread goes just after the block. A page gets one thread element.
  *
+ * It also stops the Disqus plugin from drawing its own comment form on products,
+ * and removes the Disqus plugin's scripts where this plugin loads its own.
+ *
+ * Hooks for the paid add-on (each one is a no-op without it):
+ *
+ * - filter woo_disqus_is_enabled_for_product( bool $is_enabled, int $product_id, $front ): false turns Disqus off on the product.
+ * - filter woo_disqus_place_comment_thread( bool $is_placed, $front ): return true after placing the thread somewhere else.
+ * - filter woo_disqus_post_identifier( $identifier, int $post_id, $front ): what links a product to its Disqus thread.
+ * - filter woo_disqus_thread_script_settings( array $settings, int $post_id, $front ): the settings the thread script receives.
+ * - action woo_disqus_product_page_init( int $product_id, $front ): on a product page, after the thread is set up.
+ * - action woo_disqus_other_page_init( $front ): on any other page (the shop, categories).
+ *
+ * @since      1.0.0
  * @package    Wp_Woo_Dis_Comments_And_Ratings
- * @subpackage Wp_Woo_Dis_Comments_And_Ratings/admin
+ * @subpackage Wp_Woo_Dis_Comments_And_Ratings/public
  * @author     Zachary Martz <zam@zamartz.com>
  */
-class Woo_Disqus_Comments_Front
-{
-    /**
-     * Incorporate the trait functionalities for Zamartz General in this class
-     * @see     zamartz/helper/trait-zamartz-general.php
-     */
-    use Zamartz_General;
+class Woo_Disqus_Comments_Front {
 
-    /**
-     * Disqus shortname that uniquely identifies the website
-     *
-     * @since   1.0.0
-     * @access  public
-     * @var     string  $disqus_shortcode_value     Disqus assigned shortcode
-     */
-    public $disqus_shortcode_value;
+	/**
+	 * The script handle of the comment thread loader.
+	 *
+	 * @since 4.0.0
+	 * @var string
+	 */
+	const THREAD_SCRIPT_HANDLE = 'woo-disqus-front-js';
 
-    /**
-     * Initialize the class and set its properties.
-     *
-     * @since    1.0.0
-     */
-    public function __construct($core_instance)
-    {
+	/**
+	 * Prefix of this plugin's options and product meta keys.
+	 *
+	 * @since 1.0.0
+	 * @var string
+	 */
+	public $plugin_input_prefix;
 
-        //Set plugin parameter information
-        $this->set_plugin_data($core_instance);
+	/**
+	 * The plugin version.
+	 *
+	 * @since 1.0.0
+	 * @var string
+	 */
+	public $version;
 
-        //Set plugin paid vs free information
-        $this->set_plugin_api_data();
+	/**
+	 * Paths and addresses inside the plugin.
+	 *
+	 * @since 1.0.0
+	 * @var array
+	 */
+	public $plugin_url;
 
-        //Get disqus global settings enable/disabled
-        $this->disqus_shortcode_value = get_option("{$this->plugin_input_prefix}shortcode_value");
+	/**
+	 * The Disqus shortname: which Disqus site the comments belong to.
+	 *
+	 * @since 1.0.0
+	 * @var string
+	 */
+	public $disqus_shortcode_value;
 
-        if (empty($this->disqus_shortcode_value)) {
-            return;
-        }
-        add_action('wp', array($this, 'woo_disqus_init'));
-    }
+	/**
+	 * A CSS selector the thread script puts the thread into, or false to leave the thread where the page draws it.
+	 *
+	 * Only the paid add-on's "Custom" placement sets it.
+	 *
+	 * @since 1.0.0
+	 * @var string|false
+	 */
+	public $custom_detail_placement = false;
 
-    /**
-     * Initialize Disqus comments logic on frontend on 'wp' hook
-     */
-    public function woo_disqus_init()
-    {
-        if (!has_filter('comments_template')) {
-            return;
-        }
+	/**
+	 * Whether the thread element (#disqus_thread) is already on the page.
+	 *
+	 * A page holds one thread. On WooCommerce's block templates more than one
+	 * route can reach the same spot (a block filter and a classic hook replayed
+	 * by WooCommerce's compatibility layer), so the first one wins.
+	 *
+	 * @since 4.0.0
+	 * @var bool
+	 */
+	public $is_thread_drawn = false;
 
-        if (is_product() === true) {
-            $this->woo_disqus_product_detail_init();
-        } elseif ($this->plugin_api_version === 'Paid' && (is_shop() === true || is_product_category() === true)) {
-            $this->woo_disqus_product_list_init();
-        } else {
-            return;
-        }
-    }
+	/**
+	 * Read the shortname and, when there is one, wait for WordPress to know which page this is.
+	 *
+	 * @since 1.0.0
+	 * @param Wp_Woo_Dis_Comments_And_Ratings $core_instance The core plugin object.
+	 */
+	public function __construct( $core_instance ) {
+		$this->plugin_input_prefix    = $core_instance->plugin_input_prefix;
+		$this->version                = $core_instance->version;
+		$this->plugin_url             = $core_instance->plugin_url;
+		$this->disqus_shortcode_value = Wp_Woo_Dis_Comments_And_Ratings::clean_shortname( get_option( "{$this->plugin_input_prefix}shortcode_value" ) );
 
-    /**
-     * Initialize logic for product detail page
-     */
-    public function woo_disqus_product_detail_init()
-    {
-        $product_id = get_the_ID();
-        //Disable 'Disqus comments system' script load
-        $disable_disqus_product = get_post_meta($product_id, "{$this->plugin_input_prefix}disable_disqus_product", true);
-        if ($disable_disqus_product === 'yes') {
-            //Remove disqus enqueue and disable disqus altogether on the selected product
-            add_action('wp_enqueue_scripts', array($this, 'woo_disqus_dequeue_scripts'), 100);
-            return;
-        }
+		if ( '' === $this->disqus_shortcode_value ) {
+			return;
+		}
+		add_action( 'wp', array( $this, 'woo_disqus_init' ) );
+	}
 
-        //Get enabled/disabled comments on product detail page
-        $product_detail_toggle = get_option("{$this->plugin_input_prefix}product_detail_toggle");
-        $show_in_detail = get_option("{$this->plugin_input_prefix}show_in_detail");
+	/**
+	 * Decide what this page needs, once WordPress knows which page it is.
+	 *
+	 * Nothing happens unless a plugin (normally the Disqus plugin) has hooked
+	 * the comments template.
+	 *
+	 * @since 1.0.0
+	 */
+	public function woo_disqus_init() {
+		if ( ! has_filter( 'comments_template' ) ) {
+			return;
+		}
 
-        //Check if disqus comments is enabled
-        if ($product_detail_toggle === 'yes' && $show_in_detail === 'yes' && get_option('disqus_active') !== '0' && comments_open()) {
-            $this->detail_comments_placement();
-            add_action('wp_enqueue_scripts', array($this, 'woo_disqus_enqueue_scripts'));
-            add_action('wp_enqueue_scripts', array($this, 'woo_disqus_dequeue_scripts'), 100);
-        }
+		if ( true === is_product() ) {
+			$this->woo_disqus_product_detail_init();
+			return;
+		}
 
-        //Get enabled/disabled comment count on product detail page
-        $show_comment_count = get_option("{$this->plugin_input_prefix}show_comment_count");
-        $comments_toggle = get_option("{$this->plugin_input_prefix}comments_toggle");
+		do_action( 'woo_disqus_other_page_init', $this );
+	}
 
-        //Check if disqus comment count is enabled on product detail page
-        if ($this->plugin_api_version === 'Paid' && $comments_toggle === 'yes' && $show_comment_count === 'yes' && get_option('disqus_active') !== '0') {
-            $this->comment_count_placement_detail();
-        }
-    }
+	/**
+	 * Set up a single product page.
+	 *
+	 * @since 1.0.0
+	 */
+	public function woo_disqus_product_detail_init() {
+		$product_id = (int) get_the_ID();
 
-    /**
-     * Initialize logic for product lisitng page
-     */
-    public function woo_disqus_product_list_init()
-    {
-        //Get enabled/disabled comment count on product detail page
-        $product_list_toggle = get_option("{$this->plugin_input_prefix}product_list_toggle");
-        $show_in_list = get_option("{$this->plugin_input_prefix}show_in_list");
+		if ( ! $this->is_enabled_for_product( $product_id ) ) {
+			// Disqus is switched off for this product: keep the Disqus plugin's scripts off the page too.
+			add_action( 'wp_enqueue_scripts', array( $this, 'woo_disqus_dequeue_scripts' ), 100 );
+			return;
+		}
 
-        //Check if disqus comment count is enabled on product listing page
-        if ($product_list_toggle === 'yes' && $show_in_list === 'yes' && get_option('disqus_active') !== '0') {
-            $this->list_placement_data = [];
-            add_action('woocommerce_before_shop_loop_item', array($this, 'comment_count_placement_list_before'));
-            add_action('woocommerce_after_shop_loop_item', array($this, 'comment_count_placement_list_after'));
-        }
-    }
+		if ( $this->is_thread_enabled() && comments_open() ) {
+			$this->detail_comments_placement();
+			add_action( 'wp_enqueue_scripts', array( $this, 'woo_disqus_enqueue_scripts' ) );
+			add_action( 'wp_enqueue_scripts', array( $this, 'woo_disqus_dequeue_scripts' ), 100 );
+		}
 
-    /**
-     * Display Disqus comments on product detail page based on defined Woo Disqus admin settings.
-     */
-    public function detail_comments_placement()
-    {
-        add_action('the_post', array($this, 'remove_dsq_comments_template'));
-        remove_action('pre_comment_on_post', 'dsq_pre_commment_on_post');
+		do_action( 'woo_disqus_product_page_init', $product_id, $this );
+	}
 
-        //Define if custom location for placing comments is false
-        $this->custom_detail_placement = false;
+	/**
+	 * Whether Disqus may run on this product: yes, unless a filter says no.
+	 *
+	 * The paid add-on, with an active license, says no for a product whose
+	 * "Turn Disqus off on this product" switch is on. The free plugin does not
+	 * read that switch.
+	 *
+	 * @since  4.0.0
+	 * @param  int $product_id The product.
+	 * @return bool
+	 */
+	public function is_enabled_for_product( $product_id ) {
+		return (bool) apply_filters( 'woo_disqus_is_enabled_for_product', true, $product_id, $this );
+	}
 
-        //Get placement value
-        $detail_placement = get_option("{$this->plugin_input_prefix}detail_placement");
-        if ($this->plugin_api_version === 'Free') {
-            $detail_placement = '';
-        }
-        switch ($detail_placement) {
-            case 'replace_reviews':
-                add_filter('woocommerce_product_tabs', array($this, 'woo_disqus_replace_review_tab'));
-                break;
-            case 'show_under_tabs':
-                add_filter('woocommerce_product_after_tabs', array($this, 'woo_disqus_render_disqus_comments'));
-                break;
-            case 'show_under_summary':
-                //Set priority to 9 to define prior to WooCommerce product tabs
-                add_filter('woocommerce_after_single_product_summary', array($this, 'woo_disqus_render_disqus_comments'), 9);
-                break;
-            case 'custom':
-                $this->custom_detail_placement = get_option("{$this->plugin_input_prefix}custom_insert_indentifier_detail_1");
-                break;
-            default:
-                add_filter('woocommerce_product_tabs', array($this, 'woo_disqus_add_comment_tab'));
-                break;
-        }
-    }
+	/**
+	 * Whether the thread is switched on for product pages and the Disqus plugin is not set to inactive.
+	 *
+	 * @since  4.0.0
+	 * @return bool
+	 */
+	public function is_thread_enabled() {
+		return 'yes' === get_option( "{$this->plugin_input_prefix}product_detail_toggle" )
+			&& 'yes' === get_option( "{$this->plugin_input_prefix}show_in_detail" )
+			&& '0' !== get_option( 'disqus_active' );
+	}
 
-    /**
-     * Display Disqus comment count on product detail page based on defined Woo Disqus admin settings.
-     */
-    public function comment_count_placement_detail()
-    {
-        $html = '';
-        $is_replace = false;
+	/**
+	 * Put the thread on the product page: in a "Comments" product tab, unless the paid add-on places it elsewhere.
+	 *
+	 * @since 1.0.0
+	 */
+	public function detail_comments_placement() {
+		add_action( 'the_post', array( $this, 'remove_dsq_comments_template' ) );
+		remove_action( 'pre_comment_on_post', 'dsq_pre_commment_on_post' );
 
-        //Define if custom location for placing comments is false
-        $custom_comment_count_placement = false;
+		$this->custom_detail_placement = false;
 
-        //Get placement value
-        $comment_count_placement = get_option("{$this->plugin_input_prefix}comment_count_placement");
-        switch ($comment_count_placement) {
-            case 'below_product_title':
-                add_action('woocommerce_single_product_summary', array($this, 'render_disqus_comment_count'), 9);
-                break;
-            case 'below_product_sku':
-                $custom_comment_count_placement = '.product .sku_wrapper';
-                break;
-            case 'below_price':
-                $custom_comment_count_placement = '.product .price';
-                break;
-            case 'custom':
-                $custom_comment_count_placement = get_option("{$this->plugin_input_prefix}custom_insert_indentifier_detail_2");
-                break;
-            default:
-                add_action('woocommerce_single_product_summary', array($this, 'render_disqus_comment_count'), 9);
-                break;
-        }
+		$is_placed = (bool) apply_filters( 'woo_disqus_place_comment_thread', false, $this );
+		if ( ! $is_placed ) {
+			add_filter( 'woocommerce_product_tabs', array( $this, 'woo_disqus_add_comment_tab' ) );
+			// Block template: if the Product Details block drew no tab for it, the thread goes just after that block.
+			add_filter( 'render_block', array( $this, 'add_missing_thread_after_product_details' ), 20, 2 );
+		}
+	}
 
-        if ($custom_comment_count_placement !== false) {
-            ob_start();
-            $this->render_disqus_comment_count();
-            $html = ob_get_clean();
-        }
-        wp_enqueue_script('zamartz-disqus-comment-count-js', plugin_dir_url(__FILE__) . 'js/zamartz-disqus-count.js', array(), $this->version, true);
-        wp_localize_script('zamartz-disqus-comment-count-js', 'woo_disqus_count_config_settings', array(
-            'shortname' => $this->disqus_shortcode_value,
-            'is_woo_list_page' => false,
-            'is_replace' => $is_replace,
-            'comment_placement' => $custom_comment_count_placement,
-            'html' => $html
-        ));
-    }
+	/**
+	 * After WooCommerce's Product Details block, add the thread if no tab drew it. Hooked to render_block.
+	 *
+	 * The Product Details block draws the tabs, the "Comments" tab included,
+	 * in both of its forms: the classic tabs, and the accordion (through
+	 * WooCommerce's compatibility layer). This only adds the thread when the
+	 * block drew neither, for example with that compatibility layer switched off.
+	 *
+	 * @since  4.0.0
+	 * @param  string $block_content The block's HTML.
+	 * @param  array  $block         The parsed block.
+	 * @return string
+	 */
+	public function add_missing_thread_after_product_details( $block_content, $block ) {
+		if ( ! is_array( $block ) || ! isset( $block['blockName'] ) || 'woocommerce/product-details' !== $block['blockName'] ) {
+			return $block_content;
+		}
+		return $block_content . $this->get_thread_html();
+	}
 
-    /**
-     * Display Disqus comment count on product listing (shop) page based on defined Woo Disqus admin settings.
-     */
-    public function comment_count_placement_list_before()
-    {
-        global $product;
-        $product_id = $product->get_id();
+	/**
+	 * The thread element, the first time it is asked for; an empty string after that.
+	 *
+	 * @since  4.0.0
+	 * @return string
+	 */
+	public function get_thread_html() {
+		if ( $this->is_thread_drawn ) {
+			return '';
+		}
+		$this->is_thread_drawn = true;
+		return '<div id="disqus_thread"></div>';
+	}
 
-        $html = '';
-        $is_replace = false;
-        //Define if custom location for placing comments is false
-        $custom_comment_count_placement = false;
+	/**
+	 * Stop the Disqus plugin from replacing the comments template on products, so WooCommerce reviews keep working.
+	 *
+	 * @since 1.0.0
+	 */
+	public function remove_dsq_comments_template() {
+		if ( 'product' === get_post_type() && has_filter( 'comments_template', 'dsq_comments_template' ) ) {
+			remove_filter( 'comments_template', 'dsq_comments_template' );
+		}
+	}
 
-        //Get placement value
-        $list_placement = get_option("{$this->plugin_input_prefix}list_placement");
-        switch ($list_placement) {
-            case 'above_product_title':
-                add_action('woocommerce_shop_loop_item_title', array($this, 'render_disqus_comment_count'), 9);
-                break;
-            case 'below_product_title':
-                add_action('woocommerce_after_shop_loop_item_title', array($this, 'render_disqus_comment_count'), 9);
-                break;
-            case 'custom':
-                $custom_comment_count_placement = '.post-' . $product_id . ' ' . get_option("{$this->plugin_input_prefix}custom_insert_indentifier_list");
-                break;
-            default:
-                add_action('woocommerce_shop_loop_item_title', array($this, 'render_disqus_comment_count'), 9);
-                break;
-        }
-        if ($custom_comment_count_placement !== false) {
-            ob_start();
-            $this->render_disqus_comment_count();
-            $html = ob_get_clean();
-        }
-        $push_data['html'] = $html;
-        $push_data['comment_placement'] = $custom_comment_count_placement;
-        $push_data['is_replace'] = $is_replace;
-        array_push($this->list_placement_data, $push_data);
-    }
+	/**
+	 * Add a "Comments" product tab that holds the thread.
+	 *
+	 * @since 1.0.0
+	 * @param  array $tabs WooCommerce's product tabs.
+	 * @return array
+	 */
+	public function woo_disqus_add_comment_tab( $tabs ) {
+		$tabs['comments'] = array(
+			'title'    => __( 'Comments', 'woo-dis-comments-and-ratings' ),
+			'priority' => 50,
+			'callback' => array( $this, 'woo_disqus_render_disqus_comments' ),
+		);
+		return $tabs;
+	}
 
-    public function comment_count_placement_list_after()
-    {
-        wp_enqueue_script('zamartz-disqus-comment-count-js', plugin_dir_url(__FILE__) . 'js/zamartz-disqus-count.js', array(), $this->version, true);
-        wp_localize_script('zamartz-disqus-comment-count-js', 'woo_disqus_count_config_settings', array(
-            'shortname' => $this->disqus_shortcode_value,
-            'is_woo_list_page' => true,
-            'list_placement_data' => $this->list_placement_data
-        ));
-    }
+	/**
+	 * Print the element Disqus draws the thread into, once per page.
+	 *
+	 * @since 1.0.0
+	 */
+	public function woo_disqus_render_disqus_comments() {
+		echo $this->get_thread_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed markup with no variable parts.
+	}
 
-    /**
-     * Block Disqus and use Reviews
-     */
-    public function remove_dsq_comments_template()
-    {
-        if (get_post_type() == 'product' && has_filter('comments_template', 'dsq_comments_template')) {
-            remove_filter('comments_template', 'dsq_comments_template');
-        }
-    }
+	/**
+	 * Load the thread script with this product's details.
+	 *
+	 * @since 1.0.0
+	 */
+	public function woo_disqus_enqueue_scripts() {
+		$post_id     = (int) get_the_ID();
+		$script_path = $this->plugin_url['public_path'] . '/js/zamartz-disqus-embed.js';
 
-    /**
-     * Replace review tab with Disqus comments on product detail page
-     */
-    public function woo_disqus_replace_review_tab($tabs)
-    {
-        unset($tabs['reviews']);
+		wp_enqueue_script(
+			self::THREAD_SCRIPT_HANDLE,
+			plugin_dir_url( __FILE__ ) . 'js/zamartz-disqus-embed.js',
+			array(),
+			Wp_Woo_Dis_Comments_And_Ratings::get_file_version( $script_path ),
+			true
+		);
 
-        // Adds the new tab
-        $tabs['reviews'] = array(
-            'title'     => __('Reviews' . '<span id="woo-disqus-review-comments"></span>', 'woocommerce'),
-            'priority'  => 50,
-            'callback'  => array($this, 'woo_disqus_render_disqus_comments')
-        );
-        return $tabs;
-    }
+		$settings = array(
+			'post_id'                 => $post_id,
+			'title'                   => get_the_title( $post_id ),
+			'url'                     => get_permalink( $post_id ),
+			'shortname'               => $this->disqus_shortcode_value,
+			'identifier'              => $this->get_thread_identifier( $post_id ),
+			'custom_detail_placement' => $this->custom_detail_placement,
+		);
+		wp_localize_script(
+			self::THREAD_SCRIPT_HANDLE,
+			'woo_disqus_config_settings',
+			apply_filters( 'woo_disqus_thread_script_settings', $settings, $post_id, $this )
+		);
+	}
 
-    /**
-     * Add New Tab For Disqus comments on product detail page
-     */
-    public function woo_disqus_add_comment_tab($tabs)
-    {
-        // Adds the new tab
-        $tabs['comments'] = array(
-            'title'     => __('Comments', 'woocommerce'),
-            'priority'  => 50,
-            'callback'  => array($this, 'woo_disqus_render_disqus_comments')
-        );
-        return $tabs;
-    }
+	/**
+	 * The thread's Disqus identifier: the shortname, a hyphen, then the product's identifier.
+	 *
+	 * @since  4.0.0
+	 * @param  int $post_id The product.
+	 * @return string
+	 */
+	public function get_thread_identifier( $post_id ) {
+		return $this->disqus_shortcode_value . '-' . $this->woo_disqus_post_identifier( $post_id );
+	}
 
-    /**
-     * Render Disqus comment content
-     */
-    public function woo_disqus_render_disqus_comments()
-    {
-        echo '<div id="disqus_thread"></div>';
-    }
+	/**
+	 * What links a product to its Disqus thread: the product's post ID.
+	 *
+	 * The paid add-on can use the SKU, the slug or a value typed per product instead.
+	 *
+	 * @since  1.0.0
+	 * @param  int $post_id The product.
+	 * @return string|int
+	 */
+	public function woo_disqus_post_identifier( $post_id ) {
+		$identifier = apply_filters( 'woo_disqus_post_identifier', $post_id, $post_id, $this );
+		if ( ! is_scalar( $identifier ) || '' === (string) $identifier ) {
+			return $post_id;
+		}
+		return $identifier;
+	}
 
-    /**
-     * Render Disqus comment count content
-     */
-    public function render_disqus_comment_count()
-    {
-        global $product;
-        if (is_string($product)) {
-            global $post;
-            $product_id = $post->ID;
-        } else {
-            $product_id = $product->get_id();
-        }
-
-        $identifier = $this->disqus_shortcode_value . '-' . $this->woo_disqus_post_identifier($product_id);
-        echo '<p class="disqus-comment-count" data-disqus-identifier="' . $identifier . '"></p>';
-    }
-
-    /**
-     * Enqueue localize object
-     */
-    public function woo_disqus_enqueue_scripts()
-    {
-
-        global $post;
-
-        $identifier = $this->disqus_shortcode_value . '-' . $this->woo_disqus_post_identifier($post->ID);
-        wp_enqueue_script(
-            'woo-disqus-front-js',
-            plugin_dir_url(__FILE__) . 'js/zamartz-disqus-embed.js',
-            array('jquery'),
-            '1.0.0',
-            false
-        );
-        wp_localize_script(
-            'woo-disqus-front-js',
-            'woo_disqus_config_settings',
-            array(
-                'post_id' => $post->ID,
-                'title' => get_the_title($post->ID),
-                'url' => get_permalink($post->ID),
-                'shortname' => $this->disqus_shortcode_value,
-                'identifier' => $identifier,
-                'custom_detail_placement' => $this->custom_detail_placement
-            )
-        );
-    }
-
-    /**
-     * Get the post identifier
-     */
-    public function woo_disqus_post_identifier($post_id)
-    {
-        $product = wc_get_product($post_id);
-        $parent_product_id = $product->get_parent_id();
-        if ($parent_product_id > 0) {
-            $override_identifier_product = get_post_meta($parent_product_id, "{$this->plugin_input_prefix}override_identifier_product", true);
-        } else {
-            $override_identifier_product = get_post_meta($post_id, "{$this->plugin_input_prefix}override_identifier_product", true);
-        }
-
-        if ($this->plugin_api_version !== 'Free' && $override_identifier_product === 'yes' && $parent_product_id > 0) {
-            $identifier_type = get_post_meta($parent_product_id, "{$this->plugin_input_prefix}post_identifier_product", true);
-        } elseif ($this->plugin_api_version !== 'Free' && $override_identifier_product === 'yes' && $parent_product_id == 0) {
-            $identifier_type = get_post_meta($post_id, "{$this->plugin_input_prefix}post_identifier_product", true);
-        } else {
-            $identifier_type = get_option("{$this->plugin_input_prefix}post_identifier_global");
-        }
-
-        if ($this->plugin_api_version === 'Free') {
-            $identifier_type = '';
-        }
-
-        switch ($identifier_type) {
-            case 'product_parent_sku':
-                if ($parent_product_id > 0) {
-                    $parent_product = wc_get_product($parent_product_id);
-                    $value = $parent_product->get_sku();
-                } else {
-                    $value = $product->get_sku();
-                }
-                break;
-            case 'variant_sku':
-                if ($product->is_type('variable') && is_product()) {
-                    $attributes = $product->get_variation_attributes();
-                    $attribute_array = [];
-                    $i = 0;
-                    foreach ($attributes as $attribute_name => $options) {
-                        $selected_key = 'attribute_' . sanitize_title($attribute_name);
-                        $input_get_value = filter_input(INPUT_GET, $selected_key, FILTER_SANITIZE_STRING);
-                        $attribute_array[$i]['key'] = $selected_key;
-                        $attribute_array[$i]['value'] = $input_get_value;
-                        $i++;
-                    }
-                    $args = array(
-                        'post_type'  => 'product_variation',
-                        'post_parent'  => $post_id,
-                        'meta_query' => array(
-                            'relation' => 'AND',
-                            $attribute_array
-                        ),
-                    );
-                    $variation_query = new WP_Query($args);
-                    $variation_data = $variation_query->posts;
-                    if (empty($variation_data)) {
-                        $value = false;
-                        break;
-                    }
-                    $product_variation_id = $variation_data[0]->ID;
-                    if ($product_variation_id > 0) {
-                        $variant_product = wc_get_product($product_variation_id);
-                        $value = $variant_product->get_sku();
-                    } else {
-                        $value = false;
-                    }
-                } else {
-                    if ($parent_product_id > 0) {
-                        $variant_product = wc_get_product($post_id);
-                        $value = $variant_product->get_sku();
-                    } else {
-                        $value = $post_id;
-                    }
-                }
-                break;
-            case 'product_wordpress_slug':
-                $value = $product->get_slug();
-                break;
-            case 'manual_entry':
-                $value = get_post_meta($post_id, "{$this->plugin_input_prefix}manual_post_identifier_product", true);
-                break;
-            default:
-                $value = $post_id;
-                break;
-        }
-        if ($value === false || $value == '') {
-            return $post_id;
-        }
-        return $value;
-    }
-
-    /**
-     * Dequeue all relevant scripts
-     */
-    public function woo_disqus_dequeue_scripts()
-    {
-        //Remove disqus enqueue
-        wp_dequeue_script('disqus_count');
-        wp_dequeue_script('disqus_embed');
-    }
+	/**
+	 * Remove the Disqus plugin's own thread and count scripts.
+	 *
+	 * @since 1.0.0
+	 */
+	public function woo_disqus_dequeue_scripts() {
+		wp_dequeue_script( 'disqus_count' );
+		wp_dequeue_script( 'disqus_embed' );
+	}
 }
