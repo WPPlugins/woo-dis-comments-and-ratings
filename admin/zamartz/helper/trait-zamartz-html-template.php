@@ -223,6 +223,16 @@ trait Zamartz_HTML_Template
                 $footer_html .= '<span class="dashicons dashicons-update spin" style="display: none;" aria-hidden="true"></span>';
             }
             $footer_html .= '</p>';
+            /*
+             * Since 2.4.2 the "Status & Debug" answer is drawn here, beside the
+             * link, instead of in #zamartz-message at the top of the page. The
+             * region is on the page before the answer arrives, so screen readers
+             * announce it; the script moves focus to it. It creates the region
+             * itself when an older template did not print it.
+             */
+            if (isset($footer_link['id']) && $footer_link['id'] === 'zamartz-status-debug') {
+                $footer_html .= '<div class="zamartz-status-debug-answer" role="status" aria-live="polite" tabindex="-1"></div>';
+            }
         }
         if (is_array($save_button) && !empty($save_button)) {
             $name = isset($save_button['name']) ? $save_button['name'] : '';
@@ -310,6 +320,13 @@ trait Zamartz_HTML_Template
             } elseif (!empty($section_data['disabled'])) {
                 $row_classes .= ' zamartz-field-row-disabled';
             }
+            //A password row and a row with a note are marked, so the note can sit under the password and its show button (since 2.4.2)
+            if (isset($section_data['type']) && $section_data['type'] === 'input_password') {
+                $row_classes .= ' zamartz-field-row-password';
+            }
+            if (isset($section_data['note']) && is_scalar($section_data['note']) && trim((string) $section_data['note']) !== '') {
+                $row_classes .= ' zamartz-field-row-has-note';
+            }
             echo '<tr valign="top" class="' . esc_attr($row_classes) . '">';
             if (isset($section_data['title']) && !empty($section_data['title'])) {
                 $section_title = $section_data['title'];
@@ -348,7 +365,8 @@ trait Zamartz_HTML_Template
                 $field_settings['input_value'] = $section_data['input_value'];
             }
             //Field states (since 2.4.1): drawn disabled, a note under the control, choices that cannot be picked
-            foreach (array('disabled', 'locked', 'note', 'disabled_choices') as $state_name) {
+            //'secret' since 2.4.2: the license script empties the field after a license change
+            foreach (array('disabled', 'locked', 'note', 'disabled_choices', 'secret') as $state_name) {
                 if (isset($section_data[$state_name])) {
                     $field_settings[$state_name] = $section_data[$state_name];
                 }
@@ -515,6 +533,16 @@ trait Zamartz_HTML_Template
      * - For a select, 'disabled_choices' => array of choice keys, or a choice
      *   given as array( 'label' => ..., 'disabled' => true ) in field_options:
      *   shown but cannot be picked.
+     *
+     * Since 2.4.2, 'secret' => true on an input_text, input_password or
+     * textarea (a license key, API password, purchase email): the stored
+     * value is never printed (the field is drawn empty, whatever input_value
+     * or the stored option holds), the browser is told not to fill it in
+     * (autocomplete="off"), and data-zamartz-secret="true" lets the shared
+     * script empty it after a license is activated, deactivated or cleared.
+     * A handler that saves such a field must read an empty post as "keep the
+     * stored value", as the paid add-ons' license handlers do. Without it
+     * nothing changes.
      */
     public function get_field_settings($settings, $is_label = false)
     {
@@ -561,6 +589,9 @@ trait Zamartz_HTML_Template
         $described_by_attribute = !empty($described_by_ids) ? ' aria-describedby="' . esc_attr(implode(' ', $described_by_ids)) . '"' : '';
         $required = isset($option_settings['is_required']) && $option_settings['is_required'] == true ? ' required' : '';
         $class_attribute = isset($option_settings['class']) && !empty($option_settings['class']) ? ' class="' . esc_attr($option_settings['class']) . '"' : '';
+        //A secret field (since 2.4.2): the script empties it after a license change, the browser does not fill it in, and no stored value is printed
+        $is_secret = !empty($settings['secret']);
+        $secret_attribute = $is_secret ? ' data-zamartz-secret="true" autocomplete="off"' : '';
 
         if ($is_label) {
             echo '<th tabindex="0" scope="row" class="titledesc">' . zamartz_kses_admin_html($title) . '</th>
@@ -777,7 +808,16 @@ trait Zamartz_HTML_Template
                 $select_class = isset($option_settings['class']) ? $option_settings['class'] : '';
 
                 $disabled_choices = get_zamartz_field_disabled_choices($settings);
-                echo '<select' . $described_by_attribute . $required . $disabled_attribute . ' name="' . esc_attr($input_name) . '" class="' . esc_attr($select_class) . '"' . $multiple . $data_params . '>';
+                /*
+                 * Every select gets an accessible name (since 2.4.2): its row's title, or in a multi_column its
+                 * column's label. Plugins no longer build their own select for that.
+                 */
+                $select_name_text = $aria_label;
+                if ($select_name_text === '' && isset($settings['accessible_name']) && is_scalar($settings['accessible_name'])) {
+                    $select_name_text = esc_attr(wp_strip_all_tags((string) $settings['accessible_name']));
+                }
+                $select_label = $select_name_text !== '' ? ' aria-label="' . $select_name_text . '"' : '';
+                echo '<select' . $described_by_attribute . $required . $disabled_attribute . ' name="' . esc_attr($input_name) . '" class="' . esc_attr($select_class) . '"' . $multiple . $data_params . $select_label . '>';
                 foreach ($field_options as $option_index => $option_title) {
                     if ($is_select2 === true) {
                         $selected = ' selected';
@@ -805,17 +845,18 @@ trait Zamartz_HTML_Template
             case 'input_text':
                 $read_only = isset($option_settings['read_only']) && !empty($option_settings['read_only']) ? ' readonly' : '';
                 $input_name = $option_name . $add_input_name;
-                $input_value = $this->get_field_stored_value($settings, $option_name, $key);
+                $input_value = $is_secret ? '' : $this->get_field_stored_value($settings, $option_name, $key);
 
-                echo '<input' . $described_by_attribute . $required . ' aria-label="' . $aria_label . '"' . $class_attribute . $read_only . $disabled_attribute . ' name="' . esc_attr($input_name) . '" type="text" value="' . esc_attr(is_scalar($input_value) ? $input_value : '') . '">';
+                echo '<input' . $described_by_attribute . $required . ' aria-label="' . $aria_label . '"' . $class_attribute . $read_only . $disabled_attribute . $secret_attribute . ' name="' . esc_attr($input_name) . '" type="text" value="' . esc_attr(is_scalar($input_value) ? $input_value : '') . '">';
                 break;
             case 'input_password':
                 $read_only = isset($option_settings['read_only']) && !empty($option_settings['read_only']) ? ' readonly' : '';
                 $input_name = $option_name . $add_input_name;
-                $input_value = $this->get_field_stored_value($settings, $option_name, $key);
+                $input_value = $is_secret ? '' : $this->get_field_stored_value($settings, $option_name, $key);
 
-                echo '<input' . $described_by_attribute . $required . ' aria-label="' . $aria_label . '"' . $class_attribute . $read_only . $disabled_attribute . ' name="' . esc_attr($input_name) . '" type="password" autocomplete="off" value="' . esc_attr(is_scalar($input_value) ? $input_value : '') . '">
-				<button type="button" class="zamartz-dashicon-button dashicons dashicons-visibility" aria-expanded="false" aria-label="' . esc_attr__('Show password', 'woo-dis-comments-and-ratings') . '"></button>';
+                //The password and its show button stay together on one line, so a note under them never overlaps the button (since 2.4.2)
+                echo '<span class="zamartz-password-control"><input' . $described_by_attribute . $required . ' aria-label="' . $aria_label . '"' . $class_attribute . $read_only . $disabled_attribute . ($is_secret ? ' data-zamartz-secret="true"' : '') . ' name="' . esc_attr($input_name) . '" type="password" autocomplete="off" value="' . esc_attr(is_scalar($input_value) ? $input_value : '') . '">
+				<button type="button" class="zamartz-dashicon-button dashicons dashicons-visibility" aria-expanded="false" aria-label="' . esc_attr__('Show password', 'woo-dis-comments-and-ratings') . '"></button></span>';
                 break;
             case 'toggle_switch':
                 $input_name = $option_name;
@@ -888,8 +929,8 @@ trait Zamartz_HTML_Template
                 $input_name = $option_name . $add_input_name;
                 $input_row = isset($option_settings['row']) ? ' rows="' . absint($option_settings['row']) . '"' : '';
                 //Before 2.4.0 a keyed textarea looked its value up under the name with "[key]" already added, and found nothing
-                $input_value = $this->get_field_stored_value($settings, $option_name, $key);
-                echo '<textarea' . $described_by_attribute . $input_row . ' aria-label="' . $aria_label . '"' . $class_attribute . $disabled_attribute . ' name="' . esc_attr($input_name) . '">' . esc_textarea(is_scalar($input_value) ? (string) $input_value : '') . '</textarea>';
+                $input_value = $is_secret ? '' : $this->get_field_stored_value($settings, $option_name, $key);
+                echo '<textarea' . $described_by_attribute . $input_row . ' aria-label="' . $aria_label . '"' . $class_attribute . $disabled_attribute . $secret_attribute . ' name="' . esc_attr($input_name) . '">' . esc_textarea(is_scalar($input_value) ? (string) $input_value : '') . '</textarea>';
                 break;
             case 'multi_column':
                 $section_data = $option_settings;
@@ -923,6 +964,8 @@ trait Zamartz_HTML_Template
                         'field_options' => isset($column['field_options']) ? $column['field_options'] : array(),
                         'form_data' => $form_data,
                         'depth' => $depth,
+                        //A select column is named by its label, or the group's title (since 2.4.2)
+                        'accessible_name' => isset($column['label']) && is_scalar($column['label']) && (string) $column['label'] !== '' ? (string) $column['label'] : $title,
                         //The group's state applies to every column (since 2.4.1)
                         'disabled' => $is_disabled || !empty($column['disabled']),
                         'locked' => !empty($column['locked']),

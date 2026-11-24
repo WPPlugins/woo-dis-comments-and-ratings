@@ -853,6 +853,100 @@ if (!function_exists('resolve_zamartz_late_value')) {
     }
 }
 
+if (!function_exists('get_zamartz_callable_parameter_count')) {
+    /**
+     * How many arguments a callable takes, so it is never handed more than it declares.
+     *
+     * A closure or method written for 2.4.1 takes no arguments; one written
+     * for 2.4.2 may take the drawing context. A function that takes any number
+     * of arguments (...$arguments) counts as taking all of them.
+     *
+     * @since 2.4.2
+     * @param  callable $callback
+     * @return int  PHP_INT_MAX for a variadic function; 0 when it cannot be read.
+     */
+    function get_zamartz_callable_parameter_count($callback)
+    {
+        try {
+            if ($callback instanceof Closure) {
+                $reflection = new ReflectionFunction($callback);
+            } elseif (is_array($callback) && isset($callback[0], $callback[1])) {
+                $reflection = new ReflectionMethod($callback[0], $callback[1]);
+            } else {
+                return 0;
+            }
+        } catch (ReflectionException $problem) {
+            //A method answered by __call() cannot be read: hand it nothing, as before 2.4.2
+            return 0;
+        }
+        return $reflection->isVariadic() ? PHP_INT_MAX : $reflection->getNumberOfParameters();
+    }
+}
+
+if (!function_exists('resolve_zamartz_late_value_with_arguments')) {
+    /**
+     * The value itself, or what a late value returns when called with as many of these arguments as it takes.
+     *
+     * Zamartz_Settings_Section passes the drawing context ('zamartz',
+     * 'woocommerce' or 'other') and the section. A late value that takes no arguments
+     * is called with none, exactly as resolve_zamartz_late_value() does.
+     *
+     * @since 2.4.2
+     * @param  mixed $value
+     * @param  array $arguments
+     * @return mixed
+     */
+    function resolve_zamartz_late_value_with_arguments($value, $arguments = array())
+    {
+        if (!is_zamartz_late_value($value)) {
+            return $value;
+        }
+        $arguments = array_values((array) $arguments);
+        $parameter_count = get_zamartz_callable_parameter_count($value);
+        return call_user_func_array($value, array_slice($arguments, 0, min($parameter_count, count($arguments))));
+    }
+}
+
+if (!function_exists('get_zamartz_field_notes_for_reply')) {
+    /**
+     * The per-field notes of a license reply, cleaned for the shared script (the reply's "field_notes").
+     *
+     * A license handler that wants the screen's notes changed in place adds
+     * them to its reply:
+     *
+     *     echo wp_json_encode( array(
+     *         'status'      => true,
+     *         'message'     => esc_html__( 'Your license is active on this site.', '...' ),
+     *         'data'        => $screen_data,
+     *         'field_notes' => get_zamartz_field_notes_for_reply( array(
+     *             'woo_disqus_api_license_key' => __( 'Saved, ending in 1234.', '...' ), // replaces or adds the note
+     *             'woo_disqus_api_password'    => '',                                   // removes the note
+     *         ) ),
+     *     ) );
+     *     wp_die();
+     *
+     * Keys are field names (letters, digits, "_", "-", "[" and "]"; anything
+     * else is dropped). Each note goes through the same allow-list as a
+     * field's 'note' (zamartz_kses_admin_html()); an empty note (or null or
+     * false) means "remove the note".
+     *
+     * @since 2.4.2
+     * @param  array $notes  Field name => note HTML.
+     * @return array  Field name => cleaned note HTML ('' to remove).
+     */
+    function get_zamartz_field_notes_for_reply($notes)
+    {
+        $clean_notes = array();
+        foreach ((is_array($notes) ? $notes : array()) as $field_name => $note) {
+            if (!is_string($field_name) || !preg_match('/^[A-Za-z0-9_\-\[\]]+$/', $field_name)) {
+                continue;
+            }
+            $clean_notes[$field_name] = (is_scalar($note) && $note !== false) ? trim(zamartz_kses_admin_html((string) $note)) : '';
+        }
+        return $clean_notes;
+    }
+}
+
 if (!function_exists('is_zamartz_field_save_blocked')) {
     /**
      * Whether a field is never saved: it is disabled or locked.

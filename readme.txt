@@ -6,7 +6,7 @@ Tested up to: 7.1
 Requires PHP: 7.4
 WC requires at least: 11.3
 WC tested up to: 11.3
-Stable tag: 4.0.0
+Stable tag: 4.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -66,6 +66,12 @@ From version 4.0.0 the paid features are in a separate paid add-on. Your license
 
 == Changelog ==
 
+= 4.0.1 =
+
+* Improved: the license screen of the paid add-on (shared ZAMARTZ admin 2.4.2): the saved license details are never printed, the "Saved" notes change in place after activating, deactivating or clearing, and the section's text names the other screen the settings are on.
+* Fixed: deleting the plugin now also removes the paid add-on's own scheduled license events (woo_disqus_license_check and woo_disqus_license_turn_off).
+* Changed: the ZAMARTZ admin updated to 2.4.2.
+
 = 4.0.0 =
 
 This is a major update.
@@ -81,7 +87,7 @@ This is a major update.
 * Fixed: an empty script was loaded on every page of the site; the plugin now loads its script only on product pages with the thread, and nothing on other pages.
 * Fixed: the admin script and style loaded on every admin screen.
 * Fixed: on a site in another language, a translated "Free" label could switch features on or off.
-* Fixed: deleting the plugin left settings, per-product values and the scheduled license check behind.
+* Fixed: deleting the plugin left settings, per-product values and the scheduled license check behind. Without the add-on installed it now removes the add-on's own license events on every site; the event names older Zamartz plugins share are removed only on a single site and only when no plugin uses them.
 * Fixed: the Disqus shortname is checked (letters, digits, hyphens) before it is used in a web address.
 * Compatible with WordPress 7.1, WooCommerce 11.3, PHP 7.4 to 8.5, WooCommerce order storage in custom tables and the cart and checkout blocks.
 
@@ -176,6 +182,9 @@ This is a major update.
 * First release.
 
 == Upgrade Notice ==
+
+= 4.0.1 =
+License screen improvements for the paid add-on, uninstall cleanup of the add-on's schedule names, and ZAMARTZ admin 2.4.2. No action needed.
 
 = 4.0.0 =
 Major update. Paid features now come from a separate paid add-on on zamartz.com; your license and settings are kept. Paid users: install the add-on (from your zamartz.com account) to keep the paid features. Free features keep working with no action.

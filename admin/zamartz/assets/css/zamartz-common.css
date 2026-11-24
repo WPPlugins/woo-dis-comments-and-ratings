@@ -1499,3 +1499,76 @@
 .zamartz-wrapper .zamartz-button-row a.button.disabled {
     cursor: not-allowed;
 }
+
+
+/*** 2.4.2: password rows with a note, the Status & Debug answer ***/
+
+/* The password and its show button stay on one line; the note always starts on its own line under them. */
+.zamartz-wrapper .zamartz-password-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    vertical-align: middle;
+}
+
+.zamartz-wrapper .zamartz-password-control input[type="password"],
+.zamartz-wrapper .zamartz-password-control input[type="text"] {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.zamartz-wrapper .zamartz-password-control .zamartz-dashicon-button {
+    flex: 0 0 auto;
+    position: static;
+    padding-top: 0;
+}
+
+.zamartz-wrapper tr.zamartz-field-row-has-note .zamartz-field-note {
+    display: block;
+    clear: both;
+}
+
+@media screen and (max-width: 782px) {
+    .zamartz-wrapper tr.zamartz-field-row-password .zamartz-password-control {
+        display: flex;
+        width: 100%;
+    }
+
+    .zamartz-wrapper .zamartz-form-table .zamartz-password-control input[type="password"],
+    .zamartz-wrapper .zamartz-form-table .zamartz-password-control input[type="text"] {
+        width: auto !important;
+        display: block !important;
+    }
+
+    /* In a row with a help icon the cell's children are laid out in the row's flex line: password full width, note under it. */
+    .zamartz-wrapper .zamartz-form-section tr.zamartz-field-row-has-help > td.zamartz-field-cell > .zamartz-password-control {
+        flex: 1 1 100%;
+        margin-top: 8px;
+    }
+
+    .zamartz-wrapper .zamartz-form-section tr.zamartz-field-row-has-help > td.zamartz-field-cell > .zamartz-field-note {
+        flex: 0 0 100%;
+        order: 3;
+    }
+}
+
+/* The Status & Debug answer, beside the link in the right rail. */
+.zamartz-wrapper .zamartz-rail .zamartz-status-debug-answer {
+    flex: 1 1 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.zamartz-wrapper .zamartz-rail .zamartz-status-debug-answer:empty {
+    display: none;
+}
+
+.zamartz-wrapper .zamartz-status-debug-answer:focus {
+    outline: 2px solid #2271b1;
+    outline-offset: 2px;
+}
+
+.zamartz-wrapper .zamartz-status-debug-answer.error {
+    color: #b32d2e;
+}

@@ -11,8 +11,12 @@
  *   While the add-on is installed those stay, so its license and settings
  *   are not lost; the add-on removes them when it is deleted itself.
  *
- * The scheduled license check uses event names that older Zamartz plugins
- * share, so it is only removed when no active plugin still listens for it.
+ * The add-on's own scheduled license events (woo_disqus_license_check and
+ * woo_disqus_license_turn_off) are cleared on every site. The event names
+ * that version 3 and older Zamartz plugins share (zamartz_api_cron_schedule_*)
+ * are cleared only on a single-site install and only when no active plugin
+ * still listens for them; on a network they are left alone, because
+ * has_action() only sees the plugins loaded in this request.
  * The Disqus plugin's options, the replaced legacy plugin's option and the
  * shared ZAMARTZ "share anonymous events" choice are left alone.
  *
@@ -59,6 +63,7 @@ $woo_disqus_paid_add_on_options = array(
 	'api_unanswered_checks',
 	'cron_log',
 	'network_admin_api_status',
+	'license_events_moved',
 );
 
 $woo_disqus_paid_add_on_product_meta = array(
@@ -68,7 +73,12 @@ $woo_disqus_paid_add_on_product_meta = array(
 	'manual_post_identifier_product',
 );
 
-$woo_disqus_license_check_events = array(
+$woo_disqus_own_license_events = array(
+	'woo_disqus_license_check',
+	'woo_disqus_license_turn_off',
+);
+
+$woo_disqus_shared_license_events = array(
 	'zamartz_api_cron_schedule_twice_monthly',
 	'zamartz_api_cron_schedule_admin_notice',
 );
@@ -92,7 +102,7 @@ if ( ! $woo_disqus_is_add_on_installed ) {
 	$woo_disqus_product_meta_to_delete = array_merge( $woo_disqus_product_meta_to_delete, $woo_disqus_paid_add_on_product_meta );
 }
 
-$woo_disqus_remove_site_data = static function () use ( $woo_disqus_prefix, $woo_disqus_options_to_delete, $woo_disqus_product_meta_to_delete, $woo_disqus_is_add_on_installed, $woo_disqus_license_check_events ) {
+$woo_disqus_remove_site_data = static function () use ( $woo_disqus_prefix, $woo_disqus_options_to_delete, $woo_disqus_product_meta_to_delete, $woo_disqus_is_add_on_installed, $woo_disqus_own_license_events, $woo_disqus_shared_license_events ) {
 	foreach ( $woo_disqus_options_to_delete as $woo_disqus_option_name ) {
 		delete_option( $woo_disqus_prefix . $woo_disqus_option_name );
 	}
@@ -102,7 +112,13 @@ $woo_disqus_remove_site_data = static function () use ( $woo_disqus_prefix, $woo
 	if ( $woo_disqus_is_add_on_installed ) {
 		return;
 	}
-	foreach ( $woo_disqus_license_check_events as $woo_disqus_event_name ) {
+	foreach ( $woo_disqus_own_license_events as $woo_disqus_event_name ) {
+		wp_clear_scheduled_hook( $woo_disqus_event_name );
+	}
+	if ( is_multisite() ) {
+		return;
+	}
+	foreach ( $woo_disqus_shared_license_events as $woo_disqus_event_name ) {
 		// Another active Zamartz plugin (an older all-in-one one) may still use the shared event.
 		if ( ! has_action( $woo_disqus_event_name ) ) {
 			wp_clear_scheduled_hook( $woo_disqus_event_name );

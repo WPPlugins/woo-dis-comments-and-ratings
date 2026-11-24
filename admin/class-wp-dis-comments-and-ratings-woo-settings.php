@@ -105,8 +105,14 @@ class Wp_Woo_Disqus_Settings {
 				'option_prefix' => $this->plugin_input_prefix,
 				'capability'    => self::SAVE_CAPABILITY,
 				'title'         => $this->plugin_display_name,
-				'description'   => static function () {
-					return __( 'Choose where Disqus comments show on WooCommerce product pages. These settings are also under WooCommerce > Settings > Products > Disqus Comments.', 'woo-dis-comments-and-ratings' );
+				'description'   => static function ( $context = 'zamartz' ) {
+					if ( 'woocommerce' === $context ) {
+						return __( 'Choose where Disqus comments show on WooCommerce product pages. These settings are also under ZAMARTZ > Settings > Plugins.', 'woo-dis-comments-and-ratings' );
+					}
+					if ( 'zamartz' === $context ) {
+						return __( 'Choose where Disqus comments show on WooCommerce product pages. These settings are also under WooCommerce > Settings > Products > Disqus Comments.', 'woo-dis-comments-and-ratings' );
+					}
+					return __( 'Choose where Disqus comments show on WooCommerce product pages. These settings are under ZAMARTZ > Settings > Plugins and under WooCommerce > Settings > Products > Disqus Comments.', 'woo-dis-comments-and-ratings' );
 				},
 				'rail_rows'     => static function () use ( $version ) {
 					return array( __( 'Version', 'woo-dis-comments-and-ratings' ) => $version );

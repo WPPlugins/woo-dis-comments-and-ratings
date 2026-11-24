@@ -31,6 +31,11 @@
  * capability, and its title, description, labels and rail rows can be given
  * as closures resolved when the section is drawn.
  *
+ * Since 2.4.2 (check WP_ZAMARTZ_ADMIN_SUPPORTS_LICENSE_EVENTS): closures for
+ * labels, the accordions callable and the filter
+ * zamartz_admin_section_accordions_<section> are told where the section is
+ * drawn: 'zamartz', 'woocommerce' or 'other' (see get_draw_context()).
+ *
  * See README.md, "One section on two screens", for an example.
  *
  * @since      2.4.0
@@ -60,6 +65,13 @@ if (!class_exists('Zamartz_Settings_Section')) {
          * @var array|null
          */
         private $built_accordions = null;
+
+        /**
+         * Where the section is being drawn or saved: 'zamartz' (its ZAMARTZ screen), 'woocommerce' (render()) or 'other'.
+         *
+         * @var string
+         */
+        private $draw_context = 'zamartz';
 
         /**
          * Define a section.
@@ -94,6 +106,13 @@ if (!class_exists('Zamartz_Settings_Section')) {
          * A closure here is a Closure object or array( object, method ), never a
          * function's name as a string. It is called when the section is drawn or
          * saved, so a section can be registered before init without translating early.
+         * Since 2.4.2 a closure for a label (title, description, rail_title,
+         * rail_rows, an accordion's title, a field's title, tooltip_desc and
+         * note) that takes arguments receives where it is drawn ('zamartz',
+         * 'woocommerce' or 'other', see get_draw_context()) and this section;
+         * the accordions callable receives this section and, as its second
+         * argument, the same context. One that takes fewer arguments gets
+         * fewer, as before.
          */
         public function __construct($definition)
         {
@@ -159,8 +178,57 @@ if (!class_exists('Zamartz_Settings_Section')) {
          */
         private function get_text($definition_name)
         {
-            $text = resolve_zamartz_late_value($this->definition[$definition_name]);
+            $text = $this->resolve_label($this->definition[$definition_name]);
             return is_scalar($text) ? (string) $text : '';
+        }
+
+        /**
+         * Where the section is being drawn or saved, so a label can word itself for the screen.
+         *
+         * - 'zamartz': its screen under ZAMARTZ > Settings, its sub-navigation entry.
+         * - 'woocommerce': while render() draws it (render()'s default).
+         * - 'other': a render on neither screen, such as a Customizer control
+         *   (render( array( 'context' => 'other' ) ), or set_draw_context()).
+         *
+         * During the Ajax save it is 'woocommerce' when the form was posted from
+         * a WooCommerce settings screen (page=wc-settings in the form's referer
+         * field), otherwise 'zamartz'.
+         *
+         * @since  2.4.2
+         * @return string
+         */
+        public function get_draw_context()
+        {
+            return $this->draw_context;
+        }
+
+        /**
+         * Change where the section is being drawn or saved; built accordions are forgotten so their labels are resolved again.
+         *
+         * render() and the Ajax save set it themselves.
+         *
+         * @since 2.4.2
+         * @param string $draw_context  'zamartz', 'woocommerce' or 'other'.
+         */
+        public function set_draw_context($draw_context)
+        {
+            $draw_context = in_array($draw_context, array('woocommerce', 'other'), true) ? $draw_context : 'zamartz';
+            if ($draw_context !== $this->draw_context) {
+                $this->draw_context = $draw_context;
+                $this->built_accordions = null;
+            }
+        }
+
+        /**
+         * A label, resolved now when it was given as a closure: called with the drawing context and this section, as far as it takes arguments.
+         *
+         * @since  2.4.2
+         * @param  mixed $label
+         * @return mixed
+         */
+        private function resolve_label($label)
+        {
+            return resolve_zamartz_late_value_with_arguments($label, array($this->draw_context, $this));
         }
 
         /**
@@ -245,10 +313,14 @@ if (!class_exists('Zamartz_Settings_Section')) {
                 return $this->built_accordions;
             }
             $accordions = $this->definition['accordions'];
-            if (is_callable($accordions)) {
+            if (is_zamartz_late_value($accordions)) {
+                //Since 2.4.2 a callable that takes a second argument also gets the drawing context
+                $accordions = resolve_zamartz_late_value_with_arguments($accordions, array($this, $this->draw_context));
+            } elseif (is_callable($accordions)) {
                 $accordions = call_user_func($accordions, $this);
             }
-            $accordions = apply_filters('zamartz_admin_section_accordions_' . $this->get_section_slug(), is_array($accordions) ? $accordions : array(), $this);
+            //The third argument (since 2.4.2) is the drawing context
+            $accordions = apply_filters('zamartz_admin_section_accordions_' . $this->get_section_slug(), is_array($accordions) ? $accordions : array(), $this, $this->draw_context);
 
             $this->built_accordions = array();
             foreach ((array) $accordions as $accordion_id => $accordion) {
@@ -263,7 +335,7 @@ if (!class_exists('Zamartz_Settings_Section')) {
                     //Labels given as closures are resolved now, when the section is drawn or saved (since 2.4.1)
                     foreach (array('title', 'tooltip_desc', 'note') as $text_name) {
                         if (isset($field[$text_name])) {
-                            $field[$text_name] = resolve_zamartz_late_value($field[$text_name]);
+                            $field[$text_name] = $this->resolve_label($field[$text_name]);
                         }
                     }
                     //A row of buttons has no option and is drawn as it is (since 2.4.1)
@@ -281,7 +353,7 @@ if (!class_exists('Zamartz_Settings_Section')) {
                     $fields[] = $field;
                 }
                 $this->built_accordions[(string) $accordion_id] = array(
-                    'title' => isset($accordion['title']) ? resolve_zamartz_late_value($accordion['title']) : '',
+                    'title' => isset($accordion['title']) ? $this->resolve_label($accordion['title']) : '',
                     'fields' => $fields,
                 );
             }
@@ -457,9 +529,9 @@ if (!class_exists('Zamartz_Settings_Section')) {
         public function get_rail_settings()
         {
             $row_data = array();
-            $rail_rows = resolve_zamartz_late_value($this->definition['rail_rows']);
+            $rail_rows = $this->resolve_label($this->definition['rail_rows']);
             foreach ((is_array($rail_rows) ? $rail_rows : array()) as $row_label => $row_value) {
-                $row_value = resolve_zamartz_late_value($row_value);
+                $row_value = $this->resolve_label($row_value);
                 $row_data[] = array(
                     'data' => array(esc_html($row_label), esc_html(is_scalar($row_value) ? (string) $row_value : '')),
                     'tabindex' => 0,
@@ -511,16 +583,20 @@ if (!class_exists('Zamartz_Settings_Section')) {
          *
          * @param array $arguments {
          *     @type bool $inside_form   True (default) when the page already has a form around this.
-         *     @type bool $show_heading  Whether to print the title and description (default true).
+         *     @type bool   $show_heading  Whether to print the title and description (default true).
+         *     @type string $context       Since 2.4.2: where it is drawn, passed to closures for labels. 'woocommerce'
+         *                                 (default), 'zamartz', or 'other' for neither screen (a Customizer control).
          * }
          */
         public function render($arguments = array())
         {
-            $arguments = array_merge(array('inside_form' => true, 'show_heading' => true), is_array($arguments) ? $arguments : array());
+            $arguments = array_merge(array('inside_form' => true, 'show_heading' => true, 'context' => 'woocommerce'), is_array($arguments) ? $arguments : array());
             //A section with its own capability is drawn only for users who have it (since 2.4.1)
             if ($this->definition['capability'] !== '' && !$this->current_user_can_use()) {
                 return;
             }
+            $previous_context = $this->draw_context;
+            $this->set_draw_context($arguments['context']);
             if ($arguments['inside_form']) {
                 //WooCommerce reads this to leave out its own Save button
                 $GLOBALS['hide_save_button'] = true;
@@ -551,6 +627,7 @@ if (!class_exists('Zamartz_Settings_Section')) {
             if (!$arguments['inside_form']) {
                 echo '</form>';
             }
+            $this->set_draw_context($previous_context);
         }
 
         /**
@@ -594,6 +671,10 @@ if (!class_exists('Zamartz_Settings_Section')) {
                 );
                 wp_die();
             }
+
+            //Labels resolved during the save know which screen posted it (since 2.4.2)
+            $referer = isset($posted_fields['_wp_http_referer']) && is_string($posted_fields['_wp_http_referer']) ? $posted_fields['_wp_http_referer'] : '';
+            $this->set_draw_context(strpos($referer, 'page=wc-settings') !== false ? 'woocommerce' : 'zamartz');
 
             $saved_values = array();
             foreach ($this->get_savable_fields() as $option_name => $field) {

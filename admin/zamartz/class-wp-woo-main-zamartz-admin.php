@@ -40,6 +40,18 @@ if (!defined('WP_ZAMARTZ_ADMIN_SUPPORTS_FIELD_STATES')) {
 	define('WP_ZAMARTZ_ADMIN_SUPPORTS_FIELD_STATES', true);
 }
 
+/**
+ * This copy has the additions of 2.4.2: the license screen's
+ * zamartz:license-changed event and field_notes replies
+ * (get_zamartz_field_notes_for_reply()), the 'secret' field setting, the
+ * Status & Debug answer beside its link, and Zamartz_Settings_Section's
+ * drawing context ('zamartz', 'woocommerce' or 'other') for label closures.
+ * A plugin checks for this before relying on any of them.
+ */
+if (!defined('WP_ZAMARTZ_ADMIN_SUPPORTS_LICENSE_EVENTS')) {
+	define('WP_ZAMARTZ_ADMIN_SUPPORTS_LICENSE_EVENTS', true);
+}
+
 class Wp_Woo_Main_Zamartz_Admin
 {
 
@@ -95,7 +107,7 @@ class Wp_Woo_Main_Zamartz_Admin
 		 * Zamartz admin version
 		 */
 		if (!defined('WP_ZAMARTZ_ADMIN_VERSION')) {
-			define('WP_ZAMARTZ_ADMIN_VERSION', '2.4.1');
+			define('WP_ZAMARTZ_ADMIN_VERSION', '2.4.2');
 		}
 		$this->zamartz_path = dirname(__FILE__);
 		$this->zamartz_url = plugins_url(basename(dirname(__FILE__, 3))) . '/admin/zamartz/';
@@ -548,6 +560,10 @@ class Wp_Woo_Main_Zamartz_Admin
 					'dismiss_box_nonce' => wp_create_nonce('zamartz-dismiss-dashboard-box'),
 					'box_closed_message' => __('Box closed.', 'woo-dis-comments-and-ratings'),
 					'box_close_failed_message' => __('The box could not be closed. Please try again.', 'woo-dis-comments-and-ratings'),
+					//License buttons and Status & Debug, when the request fails or its answer cannot be read (since 2.4.2)
+					'request_failed_message' => __('The request could not be completed. Try again.', 'woo-dis-comments-and-ratings'),
+					//The rule set delete guard (since 2.4.2; was typed into the script in English)
+					'last_rule_set_message' => __('Error: One rule set must be active. If there are no rulesets deactivate section or set a rule that would not happen in normal use.', 'woo-dis-comments-and-ratings'),
 				)
 			);
 		}
