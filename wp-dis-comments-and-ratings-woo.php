@@ -9,8 +9,8 @@
  * @wordpress-plugin
  * Plugin Name:          Comments and Ratings for eCommerce
  * Plugin URI:           https://zamartz.com/product/woocommerce-disqus-comments-and-ratings/
- * Description:          Shows the Disqus comment thread on WooCommerce product pages in its own product tab, and stops the Disqus plugin from drawing its own comments on products. A separate paid add-on adds more placements, comment counts and product identifiers.
- * Version:              4.0.1
+ * Description:          Shows the Disqus comment thread on WooCommerce product pages in its own product tab (or, on block themes, wherever you put the Product comments block), and stops the Disqus plugin from drawing its own comments on products. A separate paid add-on adds more placements, comment counts and product identifiers.
+ * Version:              4.1.0
  * Requires at least:    7.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -30,7 +30,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Current plugin version. The paid add-on reads this to know the free plugin is here and new enough.
  */
-define( 'WP_WOO_DIS_COMMENTS_AND_RATINGS_VERSION', '4.0.1' );
+define( 'WP_WOO_DIS_COMMENTS_AND_RATINGS_VERSION', '4.1.0' );
 
 /**
  * Full path to this file.

@@ -126,7 +126,6 @@ class Wp_Woo_Disqus_Admin_Status {
 					self::get_status_row( __( 'Comments on product detail pages', 'woo-dis-comments-and-ratings' ), self::describe_switch( get_option( "{$prefix}product_detail_toggle" ) ) ),
 					self::get_status_row( __( 'Comment thread shown', 'woo-dis-comments-and-ratings' ), self::describe_switch( get_option( "{$prefix}show_in_detail" ) ) ),
 					self::get_status_row( __( 'Disqus shortname', 'woo-dis-comments-and-ratings' ), is_string( $shortname ) ? $shortname : '' ),
-					self::get_status_row( __( 'Paid add-on', 'woo-dis-comments-and-ratings' ), defined( 'WOO_DISQUS_PAID_ADD_ON_VERSION' ) ? __( 'Active', 'woo-dis-comments-and-ratings' ) : __( 'Not active', 'woo-dis-comments-and-ratings' ) ),
 				),
 			),
 		);

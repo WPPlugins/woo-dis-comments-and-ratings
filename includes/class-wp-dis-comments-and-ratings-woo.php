@@ -15,9 +15,9 @@ defined( 'ABSPATH' ) || exit;
  * Holds the plugin's names and paths, checks what it needs, and loads its parts.
  *
  * The free plugin is complete in itself: the Disqus comment thread in a product
- * tab and the settings screen. It adds no box to the product edit screen. A
- * separate paid add-on, from zamartz.com, adds to it through the filters and
- * actions documented in the classes it loads.
+ * tab or in the Product comments block, and the settings screen. It adds no box
+ * to the product edit screen. A separate paid add-on, from zamartz.com, adds to
+ * it through the filters and actions documented in the classes it loads.
  *
  * @since      1.0.0
  * @package    Wp_Woo_Dis_Comments_And_Ratings
@@ -101,6 +101,16 @@ class Wp_Woo_Dis_Comments_And_Ratings {
 	public $plugin_url = array();
 
 	/**
+	 * The comment thread's front object (Woo_Disqus_Comments_Front) on the site; null in the admin.
+	 *
+	 * The Product comments block draws its thread through it.
+	 *
+	 * @since 4.1.0
+	 * @var Woo_Disqus_Comments_Front|null
+	 */
+	public $front = null;
+
+	/**
 	 * Problems found when the plugin started, shown as an admin notice.
 	 *
 	 * @since 4.0.0
@@ -149,6 +159,17 @@ class Wp_Woo_Dis_Comments_And_Ratings {
 
 		// The free plugin has nothing to set network-wide, so the Settings link is on each site's Plugins screen only.
 		add_filter( 'plugin_action_links_' . $this->plugin_url['base_plugin_name'], array( $this, 'plugin_settings_link' ) );
+
+		add_action( 'init', array( $this, 'register_blocks' ) );
+	}
+
+	/**
+	 * Register the plugin's blocks: the Product comments block (blocks/product-comments/block.json).
+	 *
+	 * @since 4.1.0
+	 */
+	public function register_blocks() {
+		register_block_type( $this->plugin_url['base_plugin_path'] . 'blocks/product-comments' );
 	}
 
 	/**
@@ -347,7 +368,7 @@ class Wp_Woo_Dis_Comments_And_Ratings {
 		}
 
 		require_once $this->plugin_url['public_path'] . '/class-wp-dis-comments-and-ratings-woo-front.php';
-		new Woo_Disqus_Comments_Front( $this );
+		$this->front = new Woo_Disqus_Comments_Front( $this );
 	}
 
 	/**

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" role="img" aria-label="Comments and Ratings for eCommerce">
+<title>Comments and Ratings for eCommerce</title>
+<rect width="200" height="200" fill="#000069"/>
+<g transform="translate(40 40) scale(5)"><defs><mask id="zamartz-comment-white-cut-0" maskUnits="userSpaceOnUse" x="-2" y="-2" width="28" height="28"><rect x="-2" y="-2" width="28" height="28" fill="#fff"/><path d="M11.6 7.9H14.8L7.03 18.6H3.83Z" fill="#000" stroke="#000" stroke-width="1.2" stroke-linejoin="miter" stroke-miterlimit="8"/></mask></defs><g fill="#FFFFFF" mask="url(#zamartz-comment-white-cut-0)"><path fill-rule="evenodd" d="M2 3H22V15.6H2ZM5.3 9.3a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0zM15.7 9.3a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0z"/></g><path d="M11.6 7.9H14.8L7.03 18.6H3.83Z" fill="#FFE05E"/></g>
+</svg>

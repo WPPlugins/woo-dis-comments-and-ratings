@@ -181,7 +181,7 @@ class Wp_Woo_Disqus_Settings {
 					),
 					array(
 						'title'             => __( 'Where the comment thread goes', 'woo-dis-comments-and-ratings' ),
-						'tooltip_desc'      => __( 'Where on the product page the comment thread is shown.', 'woo-dis-comments-and-ratings' ),
+						'tooltip_desc'      => __( 'Where on the product page the comment thread is shown. On a block theme you can instead put the Product comments block in the single product template; the thread then shows there.', 'woo-dis-comments-and-ratings' ),
 						'type'              => 'select',
 						'is_multi'          => false,
 						'option_settings'   => array(
@@ -321,7 +321,7 @@ class Wp_Woo_Disqus_Settings {
 		$image            = '<a href="' . esc_url( $settings_address ) . '"><img alt="' . esc_attr(
 			/* translators: %s: the plugin's name. */
 			sprintf( __( '%s settings', 'woo-dis-comments-and-ratings' ), $this->plugin_display_name )
-		) . '" src="' . esc_url( $this->plugin_url['image_url'] . '/dashboard-default.png' ) . '"></a>';
+		) . '" src="' . esc_url( $this->plugin_url['image_url'] . '/dashboard-default.svg' ) . '"></a>';
 		$title            = '<a href="' . esc_url( $settings_address ) . '">' . esc_html( $this->plugin_display_name ) . '</a>';
 
 		$table_row_data[] = array(

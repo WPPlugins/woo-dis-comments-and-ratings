@@ -35,7 +35,7 @@ $woo_disqus_free_options = array(
 	'product_detail_toggle',
 	'show_in_detail',
 	'detail_placement',
-	'paid_add_on_notice_dismissed',
+	'paid_add_on_notice_dismissed', // Left over from 4.0.0 and 4.0.1, which had a one-time notice that could be closed.
 );
 
 $woo_disqus_paid_add_on_options = array(

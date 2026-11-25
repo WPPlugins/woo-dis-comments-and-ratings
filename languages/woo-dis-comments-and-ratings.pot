@@ -1,0 +1,631 @@
+# Translation template for Comments and Ratings for eCommerce 4.1.0.
+# Copyright (C) Zachary Martz
+# This file is distributed under the GPL-2.0-or-later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Comments and Ratings for eCommerce 4.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/woo-dis-comments-and-ratings\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Domain: woo-dis-comments-and-ratings\n"
+
+#: admin/class-woo-disqus-upgrade-notices.php:60
+msgid "Upgrade notice:"
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:110
+msgid "Choose where Disqus comments show on WooCommerce product pages. These settings are also under ZAMARTZ > Settings > Plugins."
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:113
+msgid "Choose where Disqus comments show on WooCommerce product pages. These settings are also under WooCommerce > Settings > Products > Disqus Comments."
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:115
+msgid "Choose where Disqus comments show on WooCommerce product pages. These settings are under ZAMARTZ > Settings > Plugins and under WooCommerce > Settings > Products > Disqus Comments."
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:118 admin/zamartz/helper/trait-zamartz-general.php:596
+msgid "Version"
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:151
+msgid "Disqus"
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:154 admin/class-zamartz-admin-status.php:128
+msgid "Disqus shortname"
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:155
+msgid "The shortname of your site on Disqus (in Disqus, under Settings > General). It tells Disqus which site the comments belong to. Letters, digits and hyphens."
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:164
+msgid "Product detail pages"
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:167
+msgid "Use Disqus on product pages"
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:168
+msgid "Turns Disqus on for single product pages."
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:175
+msgid "Show the comment thread"
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:176
+msgid "Shows the Disqus comment thread on product pages. Comments must also be open on the product."
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:183
+msgid "Where the comment thread goes"
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:184
+msgid "Where on the product page the comment thread is shown. On a block theme you can instead put the Product comments block in the single product template; the thread then shows there."
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:192
+msgid "In a Comments tab (default)"
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:262
+msgid "Disqus Comments"
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:306 admin/zamartz/class-wp-woo-main-zamartz-admin.php:211 admin/zamartz/class-wp-woo-main-zamartz-admin.php:211 admin/zamartz/class-wp-woo-main-zamartz-admin.php:234 admin/zamartz/class-wp-woo-main-zamartz-admin.php:234
+msgid "Dashboard"
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:307
+msgid "The latest updates and activity for your ZAMARTZ plugins."
+msgstr ""
+
+#. translators: %s: the plugin's name.
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:323
+msgid "%s settings"
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:330
+msgid "Shows the Disqus comment thread on WooCommerce product pages."
+msgstr ""
+
+#: admin/class-zamartz-admin-status.php:82 admin/zamartz/class-zamartz-status.php:87
+msgid "On"
+msgstr ""
+
+#: admin/class-zamartz-admin-status.php:82 admin/zamartz/class-zamartz-status.php:87
+msgid "Off"
+msgstr ""
+
+#. translators: %s: the plugin's name.
+#: admin/class-zamartz-admin-status.php:120
+msgid "%s Status"
+msgstr ""
+
+#: admin/class-zamartz-admin-status.php:125
+msgid "Plugin Version"
+msgstr ""
+
+#: admin/class-zamartz-admin-status.php:126
+msgid "Comments on product detail pages"
+msgstr ""
+
+#: admin/class-zamartz-admin-status.php:127
+msgid "Comment thread shown"
+msgstr ""
+
+#: admin/zamartz/class-wp-woo-main-zamartz-admin.php:208
+msgid "ZAMARTZ Admin Dashboard"
+msgstr ""
+
+#: admin/zamartz/class-wp-woo-main-zamartz-admin.php:215 admin/zamartz/class-wp-woo-main-zamartz-admin.php:215 admin/zamartz/class-wp-woo-main-zamartz-admin.php:237 admin/zamartz/class-wp-woo-main-zamartz-admin.php:237 admin/zamartz/helper/trait-zamartz-general.php:348 includes/class-wp-dis-comments-and-ratings-woo.php:209
+msgid "Settings"
+msgstr ""
+
+#: admin/zamartz/class-wp-woo-main-zamartz-admin.php:218 admin/zamartz/class-wp-woo-main-zamartz-admin.php:218
+msgid "Status"
+msgstr ""
+
+#: admin/zamartz/class-wp-woo-main-zamartz-admin.php:232
+msgid "ZAMARTZ Network Admin"
+msgstr ""
+
+#: admin/zamartz/class-wp-woo-main-zamartz-admin.php:346 admin/zamartz/helper/class-zamartz-settings-section.php:706 admin/zamartz/helper/trait-zamartz-general.php:805
+msgid "Your settings have been saved."
+msgstr ""
+
+#: admin/zamartz/class-wp-woo-main-zamartz-admin.php:360 admin/zamartz/helper/trait-zamartz-general.php:839
+msgid "There was a problem while updating the option data"
+msgstr ""
+
+#: admin/zamartz/class-wp-woo-main-zamartz-admin.php:420
+msgid "Share anonymous events for ZAMARTZ plugins."
+msgstr ""
+
+#: admin/zamartz/class-wp-woo-main-zamartz-admin.php:420
+msgid "WordPress does not give us meaningful info so please help."
+msgstr ""
+
+#: admin/zamartz/class-wp-woo-main-zamartz-admin.php:424
+msgid "Yes Share Anonymously"
+msgstr ""
+
+#: admin/zamartz/class-wp-woo-main-zamartz-admin.php:427
+msgid "No Thanks"
+msgstr ""
+
+#: admin/zamartz/class-wp-woo-main-zamartz-admin.php:431 admin/zamartz/helper/trait-zamartz-html-template.php:785
+msgid "Dismiss this notice."
+msgstr ""
+
+#: admin/zamartz/class-wp-woo-main-zamartz-admin.php:483
+msgid "That box cannot be closed."
+msgstr ""
+
+#: admin/zamartz/class-wp-woo-main-zamartz-admin.php:561
+msgid "Box closed."
+msgstr ""
+
+#: admin/zamartz/class-wp-woo-main-zamartz-admin.php:562
+msgid "The box could not be closed. Please try again."
+msgstr ""
+
+#: admin/zamartz/class-wp-woo-main-zamartz-admin.php:564
+msgid "The request could not be completed. Try again."
+msgstr ""
+
+#: admin/zamartz/class-wp-woo-main-zamartz-admin.php:566
+msgid "Error: One rule set must be active. If there are no rulesets deactivate section or set a rule that would not happen in normal use."
+msgstr ""
+
+#: admin/zamartz/class-zamartz-dashboard.php:58
+msgid "Manage Plugins"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-dashboard.php:59
+msgid "Click to see all My Plugins settings"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-dashboard.php:68
+msgid "My Plugins"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-dashboard.php:79
+msgid "My Paid Add-Ons"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-dashboard.php:88
+msgid "Manage Paid Add-Ons"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-dashboard.php:89
+msgid "Click to see all My Paid Add-Ons settings"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-settings.php:54
+msgid "General"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-settings.php:58 admin/zamartz/network/class-zamartz-network-settings.php:42
+msgid "Plugins"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-settings.php:62 admin/zamartz/network/class-zamartz-network-settings.php:46
+msgid "Paid Add-Ons"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-status.php:38
+msgid "ZAMARTZ Status"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-status.php:69
+msgid "Unknown"
+msgstr ""
+
+#. translators: 1: a plugin's folder name, 2: the version its copy announces.
+#: admin/zamartz/class-zamartz-status.php:77
+msgid "%1$s (announces %2$s)"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-status.php:81
+msgid "WordPress version"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-status.php:82
+msgid "PHP version"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-status.php:83
+msgid "WooCommerce version"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-status.php:83
+msgid "Not active"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-status.php:84
+msgid "ZAMARTZ admin version in use"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-status.php:85
+msgid "ZAMARTZ admin supplied by"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-status.php:86
+msgid "Other copies on this site"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-status.php:86
+msgid "None"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-status.php:87
+msgid "Sharing with zamartz.com"
+msgstr ""
+
+#: admin/zamartz/class-zamartz-status.php:104
+msgid "This site"
+msgstr ""
+
+#: admin/zamartz/helper/class-zamartz-settings-section.php:509
+msgid "You are not allowed to change these settings."
+msgstr ""
+
+#: admin/zamartz/helper/class-zamartz-settings-section.php:551 admin/zamartz/helper/trait-zamartz-general.php:618 admin/zamartz/helper/trait-zamartz-general.php:705 admin/zamartz/settings/class-zamartz-settings-general.php:146
+msgid "Save changes"
+msgstr ""
+
+#: admin/zamartz/helper/core-zamartz-functions.php:199
+msgid "You are not allowed to do this."
+msgstr ""
+
+#: admin/zamartz/helper/core-zamartz-functions.php:201
+msgid "Nonce could not be verified!"
+msgstr ""
+
+#: admin/zamartz/helper/core-zamartz-functions.php:546
+msgid "Paid"
+msgstr ""
+
+#: admin/zamartz/helper/core-zamartz-functions.php:549
+msgid "Free"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:116
+msgid "This section is only active for PAID Add-Ons"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:118
+msgid "Does it look like something is missing? Maybe, but we offer benefits to anyone who has a paid version of our Plugins / Extensions / Add-ons or Themes. This includes removing ads and activating advanced features."
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:119
+msgid "Buy Now"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:135
+msgid "Nothing to set here yet"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:137
+msgid "ZAMARTZ plugins add their settings to this tab when they are active."
+msgstr ""
+
+#. translators: %s: five star icons.
+#: admin/zamartz/helper/trait-zamartz-general.php:164
+msgid "If you like Zamartz leave us a %s review."
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:166
+msgid "Thank you in advance! <br>This helps us improve our products and hopefully keep the prices low."
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:167
+msgid "Review Now"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:200
+msgid "Redirecting!"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:263
+msgid "Active"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:267
+msgid "Buy full version"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:377
+msgid "Close the review request"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:397
+msgid "Close the paid add-ons notice"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:434
+msgid "News, offers and partner posts come from zamartz.com. They are not loaded until you allow it, so nothing is sent from this page."
+msgstr ""
+
+#. translators: %s: link to the General settings tab.
+#: admin/zamartz/helper/trait-zamartz-general.php:438
+msgid "To always show them, turn on sharing under %s."
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:439
+msgid "Settings, General"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:448
+msgid "ZAMARTZ news and offers"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:451
+msgid "Load them now"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:583
+msgid "Status & Debug"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:604
+msgid "Authorization"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:675
+msgid "API Keys Used:"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:683
+msgid "API Keys Available:"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:691
+msgid "API Key Count Updated:"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:693
+msgid "Refresh the count of API keys"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:762
+msgid "These settings could not be saved: the plugin has no option prefix."
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:886
+msgid "Thank you for your feedback!"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:888
+msgid "Feedback could not be submitted. Plugin deactivated."
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-general.php:891
+msgid "Thank you for using our plugin!"
+msgstr ""
+
+#. translators: %s: the title of the section being removed.
+#: admin/zamartz/helper/trait-zamartz-html-template.php:107
+msgid "Remove %s"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:160 admin/zamartz/helper/trait-zamartz-rss-methods.php:70
+msgid "(opens in a new tab)"
+msgstr ""
+
+#. translators: 1: a field's name, 2: Y, Default or N.
+#: admin/zamartz/helper/trait-zamartz-html-template.php:628
+msgid "Require %1$s %2$s"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:631
+msgid "Require"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:635
+msgid "Default"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:859
+msgid "Show password"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:908
+msgid "Close this box"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:1065
+msgid "ZAMARTZ settings"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:1126
+msgid "I do not need this plugin any longer"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:1126
+msgid "What changed?"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:1127
+msgid "I found a plugin that better fulfills my needs"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:1127
+msgid "What is the alternative plugin's name?"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:1128
+msgid "I only needed this for a short time / temporary fix"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:1128
+msgid "What was the temporary need?"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:1129
+msgid "This plugin broke my site when activated"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:1129
+msgid "What version of wordpress/other-plugins/themes are you using?"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:1130
+msgid "The plugin stopped working at some point"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:1130
+msgid "What did you do prior to it not working?"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:1131
+msgid "Other (OR DO NOT SHARE)"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:1138
+msgid "Close"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:1139
+msgid "If you have a moment, please let us know why you are deactivating"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:1162
+msgid "Submit & Deactivate"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-html-template.php:1165
+msgid "Cancel"
+msgstr ""
+
+#. translators: %s: the title of a section, such as "Partners".
+#: admin/zamartz/helper/trait-zamartz-rss-methods.php:66
+msgid "All %s"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-rss-methods.php:417
+msgid "All advertisements"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-rss-methods.php:418
+msgid "All featured posts"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-rss-methods.php:419
+msgid "All partners"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-rss-methods.php:420
+msgid "All affiliates"
+msgstr ""
+
+#: admin/zamartz/helper/trait-zamartz-rss-methods.php:470
+msgid "Ads, Partners & Affiliates"
+msgstr ""
+
+#: admin/zamartz/network/class-zamartz-network-dashboard.php:51
+msgid "Manage Add-ons"
+msgstr ""
+
+#: admin/zamartz/network/class-zamartz-network-dashboard.php:52
+msgid "Click to see all add-on settings"
+msgstr ""
+
+#: admin/zamartz/network/class-zamartz-network-dashboard.php:58
+msgid "My Add-ons"
+msgstr ""
+
+#: admin/zamartz/network/class-zamartz-network-dashboard.php:91
+msgid "Site with Active Add-ons"
+msgstr ""
+
+#: admin/zamartz/network/class-zamartz-network-dashboard.php:116
+msgid "Site Settings"
+msgstr ""
+
+#: admin/zamartz/settings/class-zamartz-settings-general.php:44
+msgid "ZAMARTZ General Settings"
+msgstr ""
+
+#: admin/zamartz/settings/class-zamartz-settings-general.php:45
+msgid "This section covers general settings for ZAMARTZ settings that are more global in nature."
+msgstr ""
+
+#: admin/zamartz/settings/class-zamartz-settings-general.php:90
+msgid "Functionality"
+msgstr ""
+
+#: admin/zamartz/settings/class-zamartz-settings-general.php:96
+msgid "Send Anonymous Activate, Deactivate, Uninstall Event Track"
+msgstr ""
+
+#: admin/zamartz/settings/class-zamartz-settings-general.php:97
+msgid "When on, ZAMARTZ plugins send zamartz.com an anonymous event when they are activated, deactivated or uninstalled, and the ZAMARTZ dashboard loads news and offers from zamartz.com. When off, nothing is sent and nothing is loaded from zamartz.com."
+msgstr ""
+
+#: admin/zamartz/settings/class-zamartz-settings-general.php:133
+msgid "ZAMARTZ Settings"
+msgstr ""
+
+#: blocks/product-comments/block.json
+msgctxt "block title"
+msgid "Product comments"
+msgstr ""
+
+#: blocks/product-comments/block.json
+msgctxt "block description"
+msgid "Shows the product's Disqus comment thread here, in place of the Comments tab."
+msgstr ""
+
+#: blocks/product-comments/block.json
+msgctxt "block keyword"
+msgid "disqus"
+msgstr ""
+
+#: blocks/product-comments/block.json
+msgctxt "block keyword"
+msgid "comments"
+msgstr ""
+
+#: blocks/product-comments/block.json
+msgctxt "block keyword"
+msgid "reviews"
+msgstr ""
+
+#: blocks/product-comments/index.js:60
+msgid "Change level"
+msgstr ""
+
+#. translators: %d: the heading level, 2 to 6.
+#: blocks/product-comments/index.js:64
+msgid "Heading %d"
+msgstr ""
+
+#: blocks/product-comments/index.js:109
+msgid "Add a heading (optional)"
+msgstr ""
+
+#: blocks/product-comments/index.js:117
+msgid "The Disqus comment thread shows here on the product page."
+msgstr ""
+
+#. translators: 1: this plugin's name, 2: link to WooCommerce.
+#: includes/class-wp-dis-comments-and-ratings-woo.php:290
+msgid "%1$s needs %2$s to be installed and active."
+msgstr ""
+
+#. translators: %s: this plugin's name.
+#: includes/class-wp-dis-comments-and-ratings-woo.php:298
+msgid "The older Woo Dis Comments and Ratings plugin is active. Deactivate it to use %s."
+msgstr ""
+
+#: public/class-wp-dis-comments-and-ratings-woo-front.php:543
+msgid "Comments"
+msgstr ""

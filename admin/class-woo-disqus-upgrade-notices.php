@@ -1,6 +1,6 @@
 <?php
 /**
- * Notices about the 4.0.0 change: paid features moved to a separate add-on.
+ * The upgrade notice under this plugin's row on the Plugins screen.
  *
  * @link       https://zamartz.com
  * @since      4.0.0
@@ -12,33 +12,14 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Tells site owners where the paid features went.
+ * Shows the update's own upgrade notice from the readme under this plugin's
+ * row on the Plugins screen, when an update is offered.
  *
- * - On the Plugins screen, under this plugin's row when an update is offered,
- *   the update's own upgrade notice from the readme.
- * - Once, on sites that had a paid license activated before 4.0.0 and do not
- *   run the add-on yet: a notice that the paid features now come from the
- *   add-on, with the product page link. It can be closed, and stays closed.
+ * It shows nothing else: no admin notice, and nothing about the paid add-on.
  *
  * @since 4.0.0
  */
 class Woo_Disqus_Upgrade_Notices {
-
-	/**
-	 * The option that records the paid add-on notice was closed.
-	 *
-	 * @since 4.0.0
-	 * @var string
-	 */
-	const DISMISSED_OPTION = 'woo_disqus_paid_add_on_notice_dismissed';
-
-	/**
-	 * The nonce action of the close link.
-	 *
-	 * @since 4.0.0
-	 * @var string
-	 */
-	const DISMISS_NONCE_ACTION = 'woo_disqus_dismiss_paid_add_on_notice';
 
 	/**
 	 * The core plugin object.
@@ -49,7 +30,7 @@ class Woo_Disqus_Upgrade_Notices {
 	private $core;
 
 	/**
-	 * Register the notices.
+	 * Register the update message.
 	 *
 	 * @since 4.0.0
 	 * @param Wp_Woo_Dis_Comments_And_Ratings $core_instance The core plugin object.
@@ -58,8 +39,6 @@ class Woo_Disqus_Upgrade_Notices {
 		$this->core = $core_instance;
 
 		add_action( 'in_plugin_update_message-' . $core_instance->plugin_url['base_plugin_name'], array( $this, 'render_update_message' ), 10, 2 );
-		add_action( 'admin_notices', array( $this, 'render_paid_add_on_notice' ) );
-		add_action( 'admin_init', array( $this, 'dismiss_paid_add_on_notice' ) );
 	}
 
 	/**
@@ -79,75 +58,5 @@ class Woo_Disqus_Upgrade_Notices {
 			return;
 		}
 		echo '<br><strong>' . esc_html__( 'Upgrade notice:', 'woo-dis-comments-and-ratings' ) . '</strong> ' . esc_html( wp_strip_all_tags( $upgrade_notice ) );
-	}
-
-	/**
-	 * Whether this site has a paid license that was activated with version 3 or earlier.
-	 *
-	 * Only reads the stored options; nothing is checked with zamartz.com.
-	 *
-	 * @since  4.0.0
-	 * @return bool
-	 */
-	public function has_stored_activated_license() {
-		$license_key = get_option( $this->core->plugin_input_prefix . 'api_license_key' );
-		$response    = get_option( $this->core->plugin_input_prefix . 'api_get_response' );
-		return ! empty( $license_key ) && is_object( $response ) && isset( $response->activated ) && true === $response->activated;
-	}
-
-	/**
-	 * Whether the paid add-on notice should show now.
-	 *
-	 * @since  4.0.0
-	 * @return bool
-	 */
-	public function should_show_paid_add_on_notice() {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			return false;
-		}
-		if ( defined( 'WOO_DISQUS_PAID_ADD_ON_VERSION' ) ) {
-			return false;
-		}
-		if ( 'yes' === get_option( self::DISMISSED_OPTION ) ) {
-			return false;
-		}
-		return $this->has_stored_activated_license();
-	}
-
-	/**
-	 * Show the one-time notice about the paid add-on.
-	 *
-	 * @since 4.0.0
-	 */
-	public function render_paid_add_on_notice() {
-		if ( ! $this->should_show_paid_add_on_notice() ) {
-			return;
-		}
-		$dismiss_address = wp_nonce_url( add_query_arg( 'woo_disqus_dismiss_paid_add_on_notice', '1' ), self::DISMISS_NONCE_ACTION );
-
-		echo '<div class="notice notice-info"><p><strong>' . esc_html( $this->core->plugin_display_name ) . ' 4.0.0:</strong> ';
-		echo esc_html__( 'The paid features (more thread placements, comment counts, product identifiers and the product box options) now come from a separate paid add-on. Your settings and your license are kept. Download the add-on from your account on zamartz.com and activate it to turn the paid features back on.', 'woo-dis-comments-and-ratings' );
-		echo '</p><p><a class="button button-primary" href="' . esc_url( Wp_Woo_Dis_Comments_And_Ratings::PAID_ADD_ON_PRODUCT_URL ) . '">' . esc_html__( 'Get the paid add-on', 'woo-dis-comments-and-ratings' ) . '</a> ';
-		echo '<a class="button" href="' . esc_url( $dismiss_address ) . '">' . esc_html__( 'Hide this message', 'woo-dis-comments-and-ratings' ) . '</a></p></div>';
-	}
-
-	/**
-	 * Close the notice for good when its close link is followed.
-	 *
-	 * @since 4.0.0
-	 */
-	public function dismiss_paid_add_on_notice() {
-		if ( ! isset( $_GET['woo_disqus_dismiss_paid_add_on_notice'], $_GET['_wpnonce'] ) || ! is_string( $_GET['_wpnonce'] ) ) {
-			return;
-		}
-		if ( ! wp_verify_nonce( sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ), self::DISMISS_NONCE_ACTION ) ) {
-			return;
-		}
-		if ( ! current_user_can( 'manage_options' ) ) {
-			return;
-		}
-		update_option( self::DISMISSED_OPTION, 'yes', false );
-		wp_safe_redirect( remove_query_arg( array( 'woo_disqus_dismiss_paid_add_on_notice', '_wpnonce' ) ) );
-		exit;
 	}
 }
