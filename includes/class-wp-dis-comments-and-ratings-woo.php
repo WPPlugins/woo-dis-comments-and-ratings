@@ -34,7 +34,7 @@ class Wp_Woo_Dis_Comments_And_Ratings {
 	 * @since 4.0.0
 	 * @var string
 	 */
-	const BUNDLED_ZAMARTZ_ADMIN_VERSION = '2.4.2';
+	const BUNDLED_ZAMARTZ_ADMIN_VERSION = '2.4.3';
 
 	/**
 	 * The settings section slug, in the address of ZAMARTZ > Settings > Plugins and Paid Add-Ons.
@@ -300,7 +300,7 @@ class Wp_Woo_Dis_Comments_And_Ratings {
 					)
 				);
 			}
-			echo '<p>' . $message . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped above.
+			echo '<p>' . wp_kses( $message, array( 'a' => array( 'href' => true ) ) ) . '</p>';
 		}
 		echo '</div>';
 	}
@@ -322,7 +322,7 @@ class Wp_Woo_Dis_Comments_And_Ratings {
 	public function set_zamartz_admin_version() {
 		global $zamartz_admin_version;
 		if ( ! is_array( $zamartz_admin_version ) ) {
-			$zamartz_admin_version = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Shared with the other Zamartz plugins.
+			$zamartz_admin_version = array();
 		}
 		$zamartz_admin_version[ $this->plugin_input_prefix ] = array(
 			'version' => self::BUNDLED_ZAMARTZ_ADMIN_VERSION,

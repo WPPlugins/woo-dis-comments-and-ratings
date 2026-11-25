@@ -26,6 +26,7 @@
  * @package    Wp_Woo_Dis_Comments_And_Ratings
  */
 
+defined( 'ABSPATH' ) || exit;
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 $woo_disqus_prefix = 'woo_disqus_';

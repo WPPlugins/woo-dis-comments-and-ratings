@@ -15,10 +15,12 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$comments_plugin = isset( $GLOBALS['wp_woo_dis_comments_and_ratings'] ) ? $GLOBALS['wp_woo_dis_comments_and_ratings'] : null;
-if ( ! $comments_plugin instanceof Wp_Woo_Dis_Comments_And_Ratings || ! $comments_plugin->front instanceof Woo_Disqus_Comments_Front ) {
+$woo_disqus_comments_plugin = isset( $GLOBALS['wp_woo_dis_comments_and_ratings'] ) ? $GLOBALS['wp_woo_dis_comments_and_ratings'] : null;
+if ( ! $woo_disqus_comments_plugin instanceof Wp_Woo_Dis_Comments_And_Ratings || ! $woo_disqus_comments_plugin->front instanceof Woo_Disqus_Comments_Front ) {
 	return;
 }
 
-// Escaped inside: the heading with esc_html(), the wrapper by get_block_wrapper_attributes(), the thread is fixed markup.
-echo $comments_plugin->front->get_product_comments_block_html( $attributes, isset( $block ) ? $block : null ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+echo wp_kses(
+	$woo_disqus_comments_plugin->front->get_product_comments_block_html( $attributes, isset( $block ) ? $block : null ),
+	Woo_Disqus_Comments_Front::get_product_comments_block_allowed_html()
+);

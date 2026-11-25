@@ -521,6 +521,45 @@ class Woo_Disqus_Comments_Front {
 	}
 
 	/**
+	 * The elements and attributes the thread element is drawn with, for wp_kses() where it is printed.
+	 *
+	 * @since  4.1.1
+	 * @return array
+	 */
+	public static function get_thread_allowed_html() {
+		return array(
+			'div' => array(
+				'id'    => true,
+				'class' => true,
+			),
+		);
+	}
+
+	/**
+	 * The elements and attributes the Product comments block is drawn with, for wp_kses() where it is printed.
+	 *
+	 * The wrapper takes every attribute get_block_wrapper_attributes() can give it (class, style
+	 * and id); the heading is h2 to h6 with its class; the thread element is a div with its id and
+	 * alignment class.
+	 *
+	 * @since  4.1.1
+	 * @return array
+	 */
+	public static function get_product_comments_block_allowed_html() {
+		$allowed_html = array(
+			'div' => array(
+				'class' => true,
+				'style' => true,
+				'id'    => true,
+			),
+		);
+		foreach ( array( 'h2', 'h3', 'h4', 'h5', 'h6' ) as $heading_tag ) {
+			$allowed_html[ $heading_tag ] = array( 'class' => true );
+		}
+		return $allowed_html;
+	}
+
+	/**
 	 * Stop the Disqus plugin from replacing the comments template on products, so WooCommerce reviews keep working.
 	 *
 	 * @since 1.0.0
@@ -553,7 +592,7 @@ class Woo_Disqus_Comments_Front {
 	 * @since 1.0.0
 	 */
 	public function woo_disqus_render_disqus_comments() {
-		echo $this->get_thread_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed markup with no variable parts.
+		echo wp_kses( $this->get_thread_html(), self::get_thread_allowed_html() );
 	}
 
 	/**

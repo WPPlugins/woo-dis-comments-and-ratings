@@ -244,11 +244,15 @@ class Wp_Woo_Disqus_Settings {
 	 * @return bool
 	 */
 	public static function is_woocommerce_section_request() {
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Only chooses what to show.
-		$tab     = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
-		$section = isset( $_GET['section'] ) && is_string( $_GET['section'] ) ? sanitize_key( wp_unslash( $_GET['section'] ) ) : '';
-		// phpcs:enable
-		return 'products' === $tab && self::WOOCOMMERCE_SECTION === $section;
+		/*
+		 * The address only chooses what to show. The shared admin's get_zamartz_requested_value()
+		 * (since 2.4.0) reads it as a key: sanitize_key( wp_unslash() ), or '' when absent or not text.
+		 * Changed in 4.1.1: read through it instead of here; the value is the same.
+		 */
+		if ( ! function_exists( 'get_zamartz_requested_value' ) ) {
+			require_once __DIR__ . '/zamartz/helper/core-zamartz-functions.php';
+		}
+		return 'products' === get_zamartz_requested_value( 'tab' ) && self::WOOCOMMERCE_SECTION === get_zamartz_requested_value( 'section' );
 	}
 
 	/**
