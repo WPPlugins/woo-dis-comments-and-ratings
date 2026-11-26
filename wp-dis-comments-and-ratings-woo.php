@@ -10,7 +10,7 @@
  * Plugin Name:          Comments and Ratings for eCommerce
  * Plugin URI:           https://zamartz.com/product/woocommerce-disqus-comments-and-ratings/
  * Description:          Shows the Disqus comment thread on WooCommerce product pages in its own product tab (or, on block themes, wherever you put the Product comments block), and stops the Disqus plugin from drawing its own comments on products. A separate paid add-on adds more placements, comment counts and product identifiers.
- * Version:              4.1.1
+ * Version:              4.1.2
  * Requires at least:    7.0
  * Requires PHP:         7.4
  * Requires Plugins:     woocommerce
@@ -30,7 +30,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Current plugin version. The paid add-on reads this to know the free plugin is here and new enough.
  */
-define( 'WP_WOO_DIS_COMMENTS_AND_RATINGS_VERSION', '4.1.1' );
+define( 'WP_WOO_DIS_COMMENTS_AND_RATINGS_VERSION', '4.1.2' );
 
 /**
  * Full path to this file.
@@ -49,13 +49,11 @@ define( 'WP_WOO_DIS_COMMENTS_AND_RATINGS_DIR_FILE_SLUG', plugin_basename( __FILE
 
 /*
  * Every Zamartz plugin ships a copy of the shared Zamartz admin. Each one adds
- * its copy to this list, and the newest copy is the one that gets loaded.
+ * its copy to the global list $zamartz_admin_version, and the newest copy is the
+ * one that gets loaded. This plugin adds its copy on plugins_loaded
+ * (Wp_Woo_Dis_Comments_And_Ratings::set_zamartz_admin_version(), which also
+ * starts the list when no other plugin has).
  */
-// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- Shared with the other Zamartz plugins, which all use this name.
-global $zamartz_admin_version;
-if ( ! isset( $zamartz_admin_version ) || ! is_array( $zamartz_admin_version ) ) {
-	$zamartz_admin_version = array(); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
-}
 
 require_once __DIR__ . '/includes/class-wp-dis-comments-and-ratings-woo.php';
 

@@ -1,9 +1,9 @@
-# Translation template for Comments and Ratings for eCommerce 4.1.1.
+# Translation template for Comments and Ratings for eCommerce 4.1.2.
 # Copyright (C) Zachary Martz
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Comments and Ratings for eCommerce 4.1.1\n"
+"Project-Id-Version: Comments and Ratings for eCommerce 4.1.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/woo-dis-comments-and-ratings\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -30,68 +30,72 @@ msgstr ""
 msgid "Version"
 msgstr ""
 
-#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:151
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:152
 msgid "Disqus"
 msgstr ""
 
-#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:154 admin/class-zamartz-admin-status.php:128
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:155 admin/class-zamartz-admin-status.php:128
 msgid "Disqus shortname"
 msgstr ""
 
-#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:155
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:156
 msgid "The shortname of your site on Disqus (in Disqus, under Settings > General). It tells Disqus which site the comments belong to. Letters, digits and hyphens."
 msgstr ""
 
-#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:164
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:161
+msgid "Your existing comment threads are found by the shortname exactly as entered here, so capital letters matter."
+msgstr ""
+
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:166
 msgid "Product detail pages"
 msgstr ""
 
-#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:167
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:169
 msgid "Use Disqus on product pages"
 msgstr ""
 
-#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:168
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:170
 msgid "Turns Disqus on for single product pages."
 msgstr ""
 
-#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:175
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:177
 msgid "Show the comment thread"
 msgstr ""
 
-#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:176
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:178
 msgid "Shows the Disqus comment thread on product pages. Comments must also be open on the product."
 msgstr ""
 
-#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:183
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:185
 msgid "Where the comment thread goes"
 msgstr ""
 
-#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:184
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:186
 msgid "Where on the product page the comment thread is shown. On a block theme you can instead put the Product comments block in the single product template; the thread then shows there."
 msgstr ""
 
-#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:192
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:194
 msgid "In a Comments tab (default)"
 msgstr ""
 
-#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:266
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:323
 msgid "Disqus Comments"
 msgstr ""
 
-#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:310 admin/zamartz/class-wp-woo-main-zamartz-admin.php:213 admin/zamartz/class-wp-woo-main-zamartz-admin.php:213 admin/zamartz/class-wp-woo-main-zamartz-admin.php:236 admin/zamartz/class-wp-woo-main-zamartz-admin.php:236
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:367 admin/zamartz/class-wp-woo-main-zamartz-admin.php:213 admin/zamartz/class-wp-woo-main-zamartz-admin.php:213 admin/zamartz/class-wp-woo-main-zamartz-admin.php:236 admin/zamartz/class-wp-woo-main-zamartz-admin.php:236
 msgid "Dashboard"
 msgstr ""
 
-#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:311
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:368
 msgid "The latest updates and activity for your ZAMARTZ plugins."
 msgstr ""
 
 #. translators: %s: the plugin's name.
-#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:327
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:384
 msgid "%s settings"
 msgstr ""
 
-#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:334
+#: admin/class-wp-dis-comments-and-ratings-woo-settings.php:391
 msgid "Shows the Disqus comment thread on WooCommerce product pages."
 msgstr ""
 
@@ -612,7 +616,7 @@ msgstr ""
 msgid "Add a heading (optional)"
 msgstr ""
 
-#: blocks/product-comments/index.js:117
+#: blocks/product-comments/index.js:124
 msgid "The Disqus comment thread shows here on the product page."
 msgstr ""
 
@@ -626,6 +630,6 @@ msgstr ""
 msgid "The older Woo Dis Comments and Ratings plugin is active. Deactivate it to use %s."
 msgstr ""
 
-#: public/class-wp-dis-comments-and-ratings-woo-front.php:582
+#: public/class-wp-dis-comments-and-ratings-woo-front.php:621
 msgid "Comments"
 msgstr ""

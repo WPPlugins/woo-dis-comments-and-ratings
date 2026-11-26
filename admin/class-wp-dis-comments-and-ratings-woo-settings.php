@@ -122,6 +122,7 @@ class Wp_Woo_Disqus_Settings {
 			)
 		);
 		$this->settings_section->register();
+		add_filter( 'zamartz_admin_section_savable_fields_' . Wp_Woo_Dis_Comments_And_Ratings::SETTINGS_SECTION, array( $this, 'keep_stored_choices_not_offered' ) );
 
 		add_filter( 'woocommerce_get_sections_products', array( $this, 'add_product_disqus_comments_tab' ) );
 		add_filter( 'woocommerce_get_settings_products', array( $this, 'woo_disqus_comments_settings' ), 10, 2 );
@@ -156,7 +157,8 @@ class Wp_Woo_Disqus_Settings {
 						'type'              => 'input_text',
 						'option_settings'   => array( 'name' => "{$prefix}shortcode_value" ),
 						'default'           => '',
-						'sanitize_callback' => array( 'Wp_Woo_Dis_Comments_And_Ratings', 'clean_shortname' ),
+						'sanitize_callback' => array( __CLASS__, 'sanitize_shortname' ),
+						'additional_content' => '<p class="description">' . esc_html__( 'Your existing comment threads are found by the shortname exactly as entered here, so capital letters matter.', 'woo-dis-comments-and-ratings' ) . '</p>',
 					),
 				),
 			),
@@ -197,6 +199,61 @@ class Wp_Woo_Disqus_Settings {
 				),
 			),
 		);
+	}
+
+	/**
+	 * The shortname's saved value: as typed, with tags, line breaks and surrounding spaces removed.
+	 *
+	 * Version 3 stored the shortname as typed and built every thread identifier from it, so it is not
+	 * cleaned to Disqus's characters here (4.0.0 to 4.1.1 did, which changed a version 3 site's
+	 * identifiers on its first save). The site address uses the cleaned value
+	 * (Wp_Woo_Dis_Comments_And_Ratings::clean_shortname()) where it is built.
+	 *
+	 * @since  4.1.2
+	 * @param  mixed $value The submitted value.
+	 * @return string
+	 */
+	public static function sanitize_shortname( $value ) {
+		return is_scalar( $value ) ? sanitize_text_field( (string) $value ) : '';
+	}
+
+	/**
+	 * A save leaves a stored choice the free field does not offer as it is. Hooked to zamartz_admin_section_savable_fields_<section>.
+	 *
+	 * Without the paid add-on the thread placement offers only the Comments tab, while a site may
+	 * store a paid placement (from version 3 or the add-on). The form can only post the Comments tab,
+	 * so a save of the free settings would overwrite it. A select field of the free plugin's own whose
+	 * choices are still only the free ones (no add-on extended it) is left out of the save when its
+	 * stored value is not one of them. With the add-on the field offers the paid choices too and
+	 * saves as before (the add-on keeps a paid placement without a license itself).
+	 *
+	 * @since  4.1.2
+	 * @param  array $savable_fields Option name => the field definition.
+	 * @return array
+	 */
+	public function keep_stored_choices_not_offered( $savable_fields ) {
+		if ( ! is_array( $savable_fields ) ) {
+			return $savable_fields;
+		}
+		$free_choices = array();
+		foreach ( $this->get_settings_accordions() as $accordion ) {
+			foreach ( $accordion['fields'] as $free_field ) {
+				if ( 'select' === $free_field['type'] ) {
+					$free_choices[ $free_field['option_settings']['name'] ] = array_map( 'strval', array_keys( $free_field['field_options'] ) );
+				}
+			}
+		}
+		foreach ( $free_choices as $option_name => $choices ) {
+			if ( ! isset( $savable_fields[ $option_name ]['field_options'] ) || ! is_array( $savable_fields[ $option_name ]['field_options'] ) ) {
+				continue;
+			}
+			$offered_choices = array_map( 'strval', array_keys( $savable_fields[ $option_name ]['field_options'] ) );
+			$stored_value    = get_option( $option_name );
+			if ( $offered_choices === $choices && is_string( $stored_value ) && '' !== $stored_value && ! in_array( $stored_value, $choices, true ) ) {
+				unset( $savable_fields[ $option_name ] );
+			}
+		}
+		return $savable_fields;
 	}
 
 	/**

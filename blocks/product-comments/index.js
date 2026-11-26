@@ -111,11 +111,18 @@
 						setAttributes( { heading: newHeading } );
 					},
 				} ),
-				createElement( components.Placeholder, {
-					icon: 'admin-comments',
-					className: 'zm-product-comments__placeholder',
-					instructions: __( 'The Disqus comment thread shows here on the product page.', 'woo-dis-comments-and-ratings' ),
-				} )
+				// A plain box, not core's Placeholder: Placeholder paints its own white background and
+				// dark text, so the block's colours would show only around the heading in the editor
+				// while the product page shows them behind the whole thread. This box takes the
+				// block's own background, text colour and font, as the thread area does on the page.
+				createElement(
+					'div',
+					{
+						className: 'zm-product-comments__placeholder',
+						style: { border: '1px dashed currentColor', padding: '1em', minHeight: '6em' },
+					},
+					__( 'The Disqus comment thread shows here on the product page.', 'woo-dis-comments-and-ratings' )
+				)
 			)
 		);
 	}

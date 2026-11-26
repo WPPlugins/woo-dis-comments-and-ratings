@@ -34,7 +34,7 @@ class Wp_Woo_Dis_Comments_And_Ratings {
 	 * @since 4.0.0
 	 * @var string
 	 */
-	const BUNDLED_ZAMARTZ_ADMIN_VERSION = '2.4.3';
+	const BUNDLED_ZAMARTZ_ADMIN_VERSION = '2.4.4';
 
 	/**
 	 * The settings section slug, in the address of ZAMARTZ > Settings > Plugins and Paid Add-Ons.

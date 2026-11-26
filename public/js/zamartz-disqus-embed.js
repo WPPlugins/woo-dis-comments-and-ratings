@@ -29,6 +29,18 @@
 		];
 	};
 
+	// One thread per page: when the page drew more than one thread element (the Product comments block in the
+	// template and in the product's content), the first stays and the others go, with their block (since 4.1.2).
+	var threads = document.querySelectorAll( '#disqus_thread' );
+	for ( var index = 1; index < threads.length; index++ ) {
+		var extraThread = threads[ index ];
+		var extraBlock = extraThread.closest ? extraThread.closest( '.wp-block-zamartz-product-comments' ) : null;
+		var toRemove = extraBlock && ! extraBlock.contains( threads[ 0 ] ) ? extraBlock : extraThread;
+		if ( toRemove.parentElement ) {
+			toRemove.parentElement.removeChild( toRemove );
+		}
+	}
+
 	// The thread goes where the page drew it; a custom target gets one thread element added at its end.
 	if ( ! document.getElementById( 'disqus_thread' ) && settings.custom_detail_placement ) {
 		var target = null;

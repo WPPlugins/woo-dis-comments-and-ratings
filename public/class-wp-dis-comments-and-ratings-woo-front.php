@@ -112,12 +112,27 @@ class Woo_Disqus_Comments_Front {
 	public $plugin_url;
 
 	/**
-	 * The Disqus shortname: which Disqus site the comments belong to.
+	 * The Disqus shortname cleaned to the characters Disqus allows, lower case: the site address <shortname>.disqus.com.
+	 *
+	 * '' means no Disqus on this site.
 	 *
 	 * @since 1.0.0
+	 * @since 4.1.2 Used for the address only; thread identifiers start with $disqus_identifier_prefix.
 	 * @var string
 	 */
 	public $disqus_shortcode_value;
+
+	/**
+	 * The shortname as stored, the start of every thread identifier ("<shortname>-<product identifier>").
+	 *
+	 * Version 3 built identifiers from the stored value as typed (capital letters, spaces and dots
+	 * included); 4.0.0 to 4.1.1 used the cleaned value, so a site from version 3 lost its threads when
+	 * its shortname had such characters. Since 4.1.2 identifiers use the stored value again.
+	 *
+	 * @since 4.1.2
+	 * @var string
+	 */
+	public $disqus_identifier_prefix = '';
 
 	/**
 	 * A CSS selector the thread script puts the thread into, or false to leave the thread where the page draws it.
@@ -134,7 +149,9 @@ class Woo_Disqus_Comments_Front {
 	 *
 	 * A page holds one thread. On WooCommerce's block templates more than one
 	 * route can reach the same spot (a block filter and a classic hook replayed
-	 * by WooCommerce's compatibility layer), so the first one wins.
+	 * by WooCommerce's compatibility layer), so the first one wins. Set by the
+	 * Comments tab, the fallback after the Product Details block and the paid
+	 * placements; the Product comments block reads it but does not set it.
 	 *
 	 * @since 4.0.0
 	 * @var bool
@@ -161,7 +178,9 @@ class Woo_Disqus_Comments_Front {
 		$this->plugin_input_prefix    = $core_instance->plugin_input_prefix;
 		$this->version                = $core_instance->version;
 		$this->plugin_url             = $core_instance->plugin_url;
-		$this->disqus_shortcode_value = Wp_Woo_Dis_Comments_And_Ratings::clean_shortname( get_option( "{$this->plugin_input_prefix}shortcode_value" ) );
+		$stored_shortname               = get_option( "{$this->plugin_input_prefix}shortcode_value" );
+		$this->disqus_identifier_prefix = is_scalar( $stored_shortname ) ? (string) $stored_shortname : '';
+		$this->disqus_shortcode_value   = Wp_Woo_Dis_Comments_And_Ratings::clean_shortname( $this->disqus_identifier_prefix );
 
 		if ( '' === $this->disqus_shortcode_value ) {
 			return;
@@ -419,9 +438,18 @@ class Woo_Disqus_Comments_Front {
 	 * Draws nothing (an empty string) unless this is the single product page
 	 * of the block's product, with the thread switched on for it (the same
 	 * checks that load the thread script), and the thread is not already on
-	 * the page.
+	 * the page from the Comments tab, the fallback or a paid placement.
+	 *
+	 * Every render of the block draws the thread element: the block does not
+	 * use the once-per-page flag (is_thread_drawn). Another plugin may render
+	 * the product's content and throw the result away (an SEO or reading-time
+	 * plugin running the_content in the page head); with the flag, that render
+	 * took the thread from the page itself. A page that prints two thread
+	 * elements (the block in the template and in the product's content) keeps
+	 * the first one: the thread script removes the others.
 	 *
 	 * @since  4.1.0
+	 * @since  4.1.2 Draws the thread in every render; no longer sets is_thread_drawn.
 	 * @param  array         $attributes The block's attributes: heading (text) and headingLevel (2 to 6).
 	 * @param  WP_Block|null $block      The block, for its postId context.
 	 * @return string
@@ -445,10 +473,10 @@ class Woo_Disqus_Comments_Front {
 			return '';
 		}
 
-		$thread_html = $this->get_thread_html();
-		if ( '' === $thread_html ) {
+		if ( $this->is_thread_drawn ) {
 			return '';
 		}
+		$thread_html = self::get_thread_element();
 
 		$attributes    = is_array( $attributes ) ? $attributes : array();
 		$heading_text  = isset( $attributes['heading'] ) && is_string( $attributes['heading'] ) ? trim( wp_strip_all_tags( $attributes['heading'] ) ) : '';
@@ -514,6 +542,17 @@ class Woo_Disqus_Comments_Front {
 			return '';
 		}
 		$this->is_thread_drawn = true;
+		return self::get_thread_element( $alignment );
+	}
+
+	/**
+	 * The thread element itself, every time it is asked for.
+	 *
+	 * @since  4.1.2
+	 * @param  string $alignment 'wide' or 'full' adds core's alignwide or alignfull class; '' for none.
+	 * @return string
+	 */
+	public static function get_thread_element( $alignment = '' ) {
 		if ( 'wide' === $alignment || 'full' === $alignment ) {
 			return '<div id="disqus_thread" class="align' . $alignment . '"></div>';
 		}
@@ -628,14 +667,17 @@ class Woo_Disqus_Comments_Front {
 	}
 
 	/**
-	 * The thread's Disqus identifier: the shortname, a hyphen, then the product's identifier.
+	 * The thread's Disqus identifier: the shortname as stored, a hyphen, then the product's identifier.
+	 *
+	 * The same as version 3 built it ("MyShop-123"), so threads posted on version 3 keep showing.
 	 *
 	 * @since  4.0.0
+	 * @since  4.1.2 Starts with the stored shortname, not the cleaned one.
 	 * @param  int $post_id The product.
 	 * @return string
 	 */
 	public function get_thread_identifier( $post_id ) {
-		return $this->disqus_shortcode_value . '-' . $this->woo_disqus_post_identifier( $post_id );
+		return $this->disqus_identifier_prefix . '-' . $this->woo_disqus_post_identifier( $post_id );
 	}
 
 	/**
