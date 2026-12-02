@@ -1572,3 +1572,12 @@
 .zamartz-wrapper .zamartz-status-debug-answer.error {
     color: #b32d2e;
 }
+
+/*
+ * WooCommerce's own Save button, in a form that holds a section drawn inside it
+ * (Zamartz_Settings_Section::render(), since 2.5.1): the section's rail has its own
+ * Save button. Hidden here so it never shows; the shared script also removes it.
+ */
+form:has(.zamartz-section-inside-form) p.submit .woocommerce-save-button {
+    display: none;
+}

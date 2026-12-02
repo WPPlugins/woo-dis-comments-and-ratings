@@ -122,6 +122,7 @@ class Wp_Woo_Disqus_Settings {
 			)
 		);
 		$this->settings_section->register();
+		add_filter( 'zamartz_admin_section_accordions_' . Wp_Woo_Dis_Comments_And_Ratings::SETTINGS_SECTION, array( $this, 'declare_stored_paid_placement' ), 30 );
 		add_filter( 'zamartz_admin_section_savable_fields_' . Wp_Woo_Dis_Comments_And_Ratings::SETTINGS_SECTION, array( $this, 'keep_stored_choices_not_offered' ) );
 
 		add_filter( 'woocommerce_get_sections_products', array( $this, 'add_product_disqus_comments_tab' ) );
@@ -146,8 +147,8 @@ class Wp_Woo_Disqus_Settings {
 	 * @return array
 	 */
 	public function get_settings_accordions() {
-		$prefix = $this->plugin_input_prefix;
-		return array(
+		$prefix     = $this->plugin_input_prefix;
+		$accordions = array(
 			'disqus'         => array(
 				'title'  => __( 'Disqus', 'woo-dis-comments-and-ratings' ),
 				'fields' => array(
@@ -199,6 +200,56 @@ class Wp_Woo_Disqus_Settings {
 				),
 			),
 		);
+		return $accordions;
+	}
+
+	/**
+	 * The paid add-on's placements, by the key they are stored under, with the name this plugin shows for them.
+	 *
+	 * @since  4.1.3
+	 * @return array
+	 */
+	public static function get_paid_placement_names() {
+		return array(
+			'replace_reviews'    => __( 'In place of the Reviews tab (paid add-on)', 'woo-dis-comments-and-ratings' ),
+			'show_under_tabs'    => __( 'Under the product tabs (paid add-on)', 'woo-dis-comments-and-ratings' ),
+			'show_under_summary' => __( 'Under the product summary (paid add-on)', 'woo-dis-comments-and-ratings' ),
+			'custom'             => __( 'Custom CSS selector (paid add-on)', 'woo-dis-comments-and-ratings' ),
+		);
+	}
+
+	/**
+	 * A paid placement stored on the site is declared as a choice that cannot be picked, with its own name.
+	 *
+	 * A site may store a paid placement (from version 3 or the paid add-on) while only this plugin is
+	 * active. Without this the shared admin shows the raw stored key as "(no longer available)". The
+	 * choice is disabled, so it can be seen but not picked; the stored value is kept (see
+	 * keep_stored_choices_not_offered()). Hooked to zamartz_admin_section_accordions_<section> after the
+	 * paid add-on's own filter (priority 20), which offers all its placements: then nothing is added here.
+	 *
+	 * @since  4.1.3
+	 * @param  array $accordions The section's accordions.
+	 * @return array
+	 */
+	public function declare_stored_paid_placement( $accordions ) {
+		if ( ! is_array( $accordions ) ) {
+			return $accordions;
+		}
+		$option_name  = $this->plugin_input_prefix . 'detail_placement';
+		$stored_value = get_option( $option_name );
+		$paid_names   = self::get_paid_placement_names();
+		if ( ! is_string( $stored_value ) || ! isset( $paid_names[ $stored_value ] ) ) {
+			return $accordions;
+		}
+		foreach ( $accordions as $accordion_id => $accordion ) {
+			foreach ( $accordion['fields'] as $field_index => $field ) {
+				if ( isset( $field['option_settings']['name'] ) && $option_name === $field['option_settings']['name'] && isset( $field['field_options'] ) && is_array( $field['field_options'] ) && ! isset( $field['field_options'][ $stored_value ] ) ) {
+					$accordions[ $accordion_id ]['fields'][ $field_index ]['field_options'][ $stored_value ] = $paid_names[ $stored_value ];
+					$accordions[ $accordion_id ]['fields'][ $field_index ]['disabled_choices']               = array( $stored_value );
+				}
+			}
+		}
+		return $accordions;
 	}
 
 	/**
@@ -243,12 +294,17 @@ class Wp_Woo_Disqus_Settings {
 				}
 			}
 		}
+		$paid_names = self::get_paid_placement_names();
 		foreach ( $free_choices as $option_name => $choices ) {
 			if ( ! isset( $savable_fields[ $option_name ]['field_options'] ) || ! is_array( $savable_fields[ $option_name ]['field_options'] ) ) {
 				continue;
 			}
 			$offered_choices = array_map( 'strval', array_keys( $savable_fields[ $option_name ]['field_options'] ) );
 			$stored_value    = get_option( $option_name );
+			// The stored paid placement this plugin declared itself (see declare_stored_paid_placement()) is not an offered choice.
+			if ( is_string( $stored_value ) && isset( $paid_names[ $stored_value ] ) && array_merge( $choices, array( $stored_value ) ) === $offered_choices ) {
+				$offered_choices = $choices;
+			}
 			if ( $offered_choices === $choices && is_string( $stored_value ) && '' !== $stored_value && ! in_array( $stored_value, $choices, true ) ) {
 				unset( $savable_fields[ $option_name ] );
 			}

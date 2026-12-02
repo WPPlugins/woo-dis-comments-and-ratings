@@ -76,7 +76,7 @@ if (!function_exists('get_zamartz_older_admin_copies')) {
     }
 }
 
-if (!function_exists('load_zamartz_legacy_license_methods')) {
+if (!function_exists('zamartz_load_legacy_license_methods')) {
     /**
      * Load the license trait from an older plugin's own copy, when an older copy is on the site.
      *
@@ -86,7 +86,7 @@ if (!function_exists('load_zamartz_legacy_license_methods')) {
      * @since 2.4.0
      * @return string  The file that was loaded, '' when the trait already existed or no older copy has it.
      */
-    function load_zamartz_legacy_license_methods()
+    function zamartz_load_legacy_license_methods()
     {
         if (trait_exists('Zamartz_API_Methods', false)) {
             return '';
@@ -108,6 +108,19 @@ if (!function_exists('load_zamartz_legacy_license_methods')) {
             }
         }
         return '';
+    }
+}
+
+if (!function_exists('load_zamartz_legacy_license_methods')) {
+    /**
+     * The name before 2.5.1 of zamartz_load_legacy_license_methods(), kept for code written against it (see core-zamartz-functions.php).
+     *
+     * @since 2.5.2 (as a wrapper)
+     * @return string
+     */
+    function load_zamartz_legacy_license_methods()
+    {
+        return zamartz_load_legacy_license_methods();
     }
 }
 
@@ -147,7 +160,7 @@ if (!class_exists('Zamartz_Legacy_Compatibility')) {
             if (!self::is_older_copy_present()) {
                 return false;
             }
-            load_zamartz_legacy_license_methods();
+            zamartz_load_legacy_license_methods();
             return true;
         }
 
@@ -196,11 +209,11 @@ if (!class_exists('Zamartz_Legacy_Compatibility')) {
                     break;
                 }
             }
-            $capability = get_zamartz_admin_capability($is_network_action || is_zamartz_network_admin_request());
+            $capability = get_zamartz_admin_capability($is_network_action || zamartz_is_network_admin_request());
             $refusal_reason = '';
             if (!current_user_can($capability)) {
                 $refusal_reason = 'capability';
-            } elseif ($needs_nonce && !is_zamartz_admin_request_allowed(get_zamartz_posted_value('settings_nonce'), 'zamartz-settings', is_zamartz_network_admin_request())) {
+            } elseif ($needs_nonce && !zamartz_is_admin_request_allowed(get_zamartz_posted_value('settings_nonce'), 'zamartz-settings', zamartz_is_network_admin_request())) {
                 $refusal_reason = 'nonce';
             }
             if ($refusal_reason === '') {

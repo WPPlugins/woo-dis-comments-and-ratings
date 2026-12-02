@@ -8,7 +8,16 @@ defined( 'ABSPATH' ) || exit;
  * Older copies of this file (2.1.3 to 2.3.1) define the first three functions
  * without a function_exists() guard, under the same names. Every function here
  * is guarded, so this file can load after an older copy without a fatal error.
- * The names stay as they are: released plugins call them.
+ *
+ * Names. Since 2.5.1 every function new or renamed here starts with zamartz_
+ * or get_zamartz_. Two older names are kept as the functions themselves,
+ * because released plugin code calls them: send_zamartz_tracker_request() and
+ * sanitize_zamartz_setting_value(). The fourteen helpers 2.5.1 renamed keep
+ * their old names as thin wrappers at the end of this file (and
+ * load_zamartz_legacy_license_methods() in class-zamartz-legacy-compatibility.php),
+ * since 2.5.2: no released code was found calling them, but copies released
+ * outside the repositories searched could not be examined (see the README,
+ * "2.5.2"). New code uses the new names.
  */
 
 global $zamartz_active_plugin_list;
@@ -71,11 +80,11 @@ if (!function_exists('send_zamartz_tracker_request')) {
     }
 }
 
-if (!function_exists('set_zamartz_active_plugin_list')) {
+if (!function_exists('zamartz_set_active_plugin_list')) {
     /**
      * Set currently active plugins accessing Zamartz Admin
      */
-    function set_zamartz_active_plugin_list($current_plugin)
+    function zamartz_set_active_plugin_list($current_plugin)
     {
         global $zamartz_active_plugin_list;
         if (!is_array($zamartz_active_plugin_list)) {
@@ -98,7 +107,7 @@ if (!function_exists('get_zamartz_active_plugin_list')) {
     }
 }
 
-if (!function_exists('send_zamartz_activation_events')) {
+if (!function_exists('zamartz_send_activation_events')) {
     /**
      * Send an "activate" event for every Zamartz plugin running on this site.
      *
@@ -107,7 +116,7 @@ if (!function_exists('send_zamartz_activation_events')) {
      *
      * @since 2.3.1
      */
-    function send_zamartz_activation_events()
+    function zamartz_send_activation_events()
     {
         foreach (get_zamartz_active_plugin_list() as $plugin_name) {
             send_zamartz_tracker_request(
@@ -172,14 +181,14 @@ if (!function_exists('get_zamartz_admin_request_refusal')) {
     }
 }
 
-if (!function_exists('is_zamartz_admin_request_allowed')) {
+if (!function_exists('zamartz_is_admin_request_allowed')) {
     /**
      * Whether the current user may run a ZAMARTZ admin handler. See get_zamartz_admin_request_refusal().
      *
      * @since 2.3.1
      * @return bool
      */
-    function is_zamartz_admin_request_allowed($nonce_value, $nonce_action, $is_network_admin = false, $extra_capabilities = array())
+    function zamartz_is_admin_request_allowed($nonce_value, $nonce_action, $is_network_admin = false, $extra_capabilities = array())
     {
         return get_zamartz_admin_request_refusal($nonce_value, $nonce_action, $is_network_admin, $extra_capabilities) === '';
     }
@@ -204,6 +213,30 @@ if (!function_exists('get_zamartz_admin_refusal_message')) {
     }
 }
 
+if (!function_exists('get_zamartz_request_input')) {
+    /**
+     * One value of the request as the browser sent it, or null when it is absent or not a single value.
+     *
+     * Read with filter_input() (since 2.5.0), not from $_POST or $_GET. The
+     * request is what the browser sent, before WordPress added slashes to
+     * $_POST and $_GET, so the value needs no wp_unslash(): it is the same text
+     * wp_unslash( $_POST[ $field_name ] ) gave before. FILTER_UNSAFE_RAW leaves
+     * it as sent and FILTER_REQUIRE_SCALAR refuses an array; every caller cleans
+     * the value for its own use, and the callers that act on it check a nonce
+     * and a capability first.
+     *
+     * @since 2.5.0
+     * @param  int    $input_type  INPUT_POST or INPUT_GET.
+     * @param  string $field_name
+     * @return string|null
+     */
+    function get_zamartz_request_input($input_type, $field_name)
+    {
+        $value = filter_input($input_type, (string) $field_name, FILTER_UNSAFE_RAW, FILTER_REQUIRE_SCALAR);
+        return is_string($value) ? $value : null;
+    }
+}
+
 if (!function_exists('get_zamartz_posted_value')) {
     /**
      * One value from the POST request, with WordPress's added slashes removed, or '' when absent.
@@ -220,16 +253,17 @@ if (!function_exists('get_zamartz_posted_value')) {
      */
     function get_zamartz_posted_value($field_name)
     {
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Callers verify the nonce.
-        if (!isset($_POST[$field_name]) || !is_scalar($_POST[$field_name])) {
+        //Read through get_zamartz_request_input() (since 2.5.0): already without WordPress's added slashes
+        $posted_value = get_zamartz_request_input(INPUT_POST, $field_name);
+        if ($posted_value === null) {
             return '';
         }
         //Cleaned where it is read (since 2.4.3, WordPress.org's automated check); every caller cleaned it further already
-        return sanitize_text_field(wp_unslash((string) $_POST[$field_name])); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+        return sanitize_text_field($posted_value);
     }
 }
 
-if (!function_exists('is_zamartz_network_admin_request')) {
+if (!function_exists('zamartz_is_network_admin_request')) {
     /**
      * Whether an Ajax request was sent from a network admin screen.
      *
@@ -240,7 +274,7 @@ if (!function_exists('is_zamartz_network_admin_request')) {
      * @since 2.3.1
      * @return bool
      */
-    function is_zamartz_network_admin_request()
+    function zamartz_is_network_admin_request()
     {
         if (is_network_admin()) {
             return true;
@@ -285,7 +319,7 @@ if (!function_exists('sanitize_zamartz_setting_value')) {
     }
 }
 
-if (!function_exists('is_zamartz_option_name_allowed')) {
+if (!function_exists('zamartz_is_option_name_allowed')) {
     /**
      * Whether a settings save may write this field: its name must start with the caller's prefix.
      *
@@ -298,7 +332,7 @@ if (!function_exists('is_zamartz_option_name_allowed')) {
      * @param  string $option_prefix The caller's prefix, such as "woo_checkout_".
      * @return bool
      */
-    function is_zamartz_option_name_allowed($field_name, $option_prefix)
+    function zamartz_is_option_name_allowed($field_name, $option_prefix)
     {
         if (!is_string($option_prefix) || $option_prefix === '' || !is_string($field_name) || $field_name === '') {
             return false;
@@ -353,7 +387,7 @@ if (!function_exists('get_zamartz_admin_screen_rules')) {
     }
 }
 
-if (!function_exists('should_zamartz_admin_load_assets')) {
+if (!function_exists('zamartz_should_admin_load_assets')) {
     /**
      * Whether the shared admin's scripts and styles belong on this admin screen.
      *
@@ -368,12 +402,15 @@ if (!function_exists('should_zamartz_admin_load_assets')) {
      * @param  array  $request_arguments  The address's query values (tab, section). Defaults to $_GET.
      * @return bool
      */
-    function should_zamartz_admin_load_assets($screen_id, $request_arguments = null)
+    function zamartz_should_admin_load_assets($screen_id, $request_arguments = null)
     {
         $screen_id = (string) $screen_id;
         if ($request_arguments === null) {
-            // input-use: the tab and section are compared only with known screen names to choose which files to load.
-            $request_arguments = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only read to choose which files to load.
+            //The tab and section are compared only with known screen names, to choose which files to load
+            $request_arguments = array(
+                'tab' => get_zamartz_request_input(INPUT_GET, 'tab'),
+                'section' => get_zamartz_request_input(INPUT_GET, 'section'),
+            );
         }
         $current_tab = isset($request_arguments['tab']) && is_string($request_arguments['tab']) ? $request_arguments['tab'] : '';
         $current_section = isset($request_arguments['section']) && is_string($request_arguments['section']) ? $request_arguments['section'] : '';
@@ -422,8 +459,9 @@ if (!function_exists('get_zamartz_posted_form_data')) {
          * holds no tags and no spaces: wp_strip_all_tags() leaves it exactly as
          * it is, and removes tags from anything else posted there (since 2.4.3).
          */
-        // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Callers verify the nonce.
-        $form_string = isset($_POST[$field_name]) && is_string($_POST[$field_name]) ? wp_strip_all_tags(wp_unslash($_POST[$field_name])) : '';
+        //Read through get_zamartz_request_input() (since 2.5.0): already without WordPress's added slashes
+        $posted_form = get_zamartz_request_input(INPUT_POST, $field_name);
+        $form_string = $posted_form !== null ? wp_strip_all_tags($posted_form) : '';
         parse_str($form_string, $form_fields);
         return is_array($form_fields) ? $form_fields : array();
     }
@@ -442,11 +480,12 @@ if (!function_exists('get_zamartz_requested_value')) {
      */
     function get_zamartz_requested_value($field_name)
     {
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only chooses what to show.
-        if (!isset($_GET[$field_name]) || !is_string($_GET[$field_name])) {
+        //Read through get_zamartz_request_input() (since 2.5.0): already without WordPress's added slashes
+        $requested_value = get_zamartz_request_input(INPUT_GET, $field_name);
+        if ($requested_value === null) {
             return '';
         }
-        return sanitize_key(wp_unslash($_GET[$field_name])); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+        return sanitize_key($requested_value);
     }
 }
 
@@ -829,7 +868,7 @@ if (!function_exists('get_zamartz_admin_copy_in_use')) {
     }
 }
 
-if (!function_exists('is_zamartz_outside_content_allowed')) {
+if (!function_exists('zamartz_is_outside_content_allowed')) {
     /**
      * Whether the dashboard may ask zamartz.com for its news and offers on this page view.
      *
@@ -842,17 +881,18 @@ if (!function_exists('is_zamartz_outside_content_allowed')) {
      * @since 2.4.0
      * @return bool
      */
-    function is_zamartz_outside_content_allowed()
+    function zamartz_is_outside_content_allowed()
     {
         if (get_option('wp_zamartz_admin_event_tracker') === 'yes') {
             return true;
         }
-        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The nonce is checked below.
-        $nonce_value = isset($_GET['zamartz_load_outside_content']) && is_string($_GET['zamartz_load_outside_content']) ? sanitize_text_field(wp_unslash($_GET['zamartz_load_outside_content'])) : '';
+        //Read through get_zamartz_request_input() (since 2.5.0): already without WordPress's added slashes. The nonce is checked below.
+        $requested_nonce = get_zamartz_request_input(INPUT_GET, 'zamartz_load_outside_content');
+        $nonce_value = $requested_nonce !== null ? sanitize_text_field($requested_nonce) : '';
         if ($nonce_value === '') {
             return false;
         }
-        return is_zamartz_admin_request_allowed($nonce_value, 'zamartz-load-outside-content', is_network_admin());
+        return zamartz_is_admin_request_allowed($nonce_value, 'zamartz-load-outside-content', is_network_admin());
     }
 }
 
@@ -899,7 +939,7 @@ if (!function_exists('get_zamartz_dismissed_dashboard_boxes')) {
     }
 }
 
-if (!function_exists('is_zamartz_dashboard_box_dismissed')) {
+if (!function_exists('zamartz_is_dashboard_box_dismissed')) {
     /**
      * Whether the current user closed one dashboard box.
      *
@@ -907,13 +947,13 @@ if (!function_exists('is_zamartz_dashboard_box_dismissed')) {
      * @param  string $box_key  One of get_zamartz_dashboard_box_keys().
      * @return bool
      */
-    function is_zamartz_dashboard_box_dismissed($box_key)
+    function zamartz_is_dashboard_box_dismissed($box_key)
     {
         return in_array($box_key, get_zamartz_dismissed_dashboard_boxes(), true);
     }
 }
 
-if (!function_exists('dismiss_zamartz_dashboard_box')) {
+if (!function_exists('zamartz_dismiss_dashboard_box')) {
     /**
      * Remember, for the current user, that a dashboard box was closed.
      *
@@ -921,7 +961,7 @@ if (!function_exists('dismiss_zamartz_dashboard_box')) {
      * @param  string $box_key  One of get_zamartz_dashboard_box_keys(). Anything else is refused.
      * @return bool  Whether the key is a known box (and so is now remembered as closed).
      */
-    function dismiss_zamartz_dashboard_box($box_key)
+    function zamartz_dismiss_dashboard_box($box_key)
     {
         if (!in_array($box_key, get_zamartz_dashboard_box_keys(), true)) {
             return false;
@@ -961,6 +1001,37 @@ if (!function_exists('get_zamartz_feed_campaign_source')) {
     }
 }
 
+if (!function_exists('get_zamartz_settings_section_to_show')) {
+    /**
+     * The section a settings tab shows for the section asked for in the address.
+     *
+     * The section itself when a plugin lists it in the tab's sub-navigation
+     * (the zamartz_settings_subnav filter) or answers its own hook
+     * (zamartz_admin_<plugin|addon>_settings_<section>). Otherwise, for no
+     * section or one no plugin registers (an old bookmarked address), the first
+     * section of the tab; '' or the asked-for section when the tab has none.
+     * Moved out of get_zamartz_tab_page_settings() in 2.5.0, unchanged, so the
+     * settings screen can send an unknown section to the one it draws.
+     *
+     * @since 2.5.0
+     * @param  string $hook_name_part   'plugin' or 'addon'.
+     * @param  string $tab_slug         'plugins' or 'addons'.
+     * @param  string $current_section  The section asked for in the address, or ''.
+     * @return string
+     */
+    function get_zamartz_settings_section_to_show($hook_name_part, $tab_slug, $current_section)
+    {
+        $section_list = apply_filters('zamartz_settings_subnav', array());
+        $tab_sections = (is_array($section_list) && isset($section_list[$tab_slug]) && is_array($section_list[$tab_slug])) ? $section_list[$tab_slug] : array();
+
+        $section = (string) $current_section;
+        if ($section === '' || (!isset($tab_sections[$section]) && !has_filter("zamartz_admin_{$hook_name_part}_settings_{$section}"))) {
+            $section = empty($tab_sections) ? $section : (string) key($tab_sections);
+        }
+        return $section;
+    }
+}
+
 if (!function_exists('get_zamartz_tab_page_settings')) {
     /**
      * Build the settings and information of one section of the Plugins or Paid Add-Ons tab.
@@ -992,13 +1063,7 @@ if (!function_exists('get_zamartz_tab_page_settings')) {
      */
     function get_zamartz_tab_page_settings($hook_name_part, $tab_slug, $current_section)
     {
-        $section_list = apply_filters('zamartz_settings_subnav', array());
-        $tab_sections = (is_array($section_list) && isset($section_list[$tab_slug]) && is_array($section_list[$tab_slug])) ? $section_list[$tab_slug] : array();
-
-        $section = (string) $current_section;
-        if ($section === '' || (!isset($tab_sections[$section]) && !has_filter("zamartz_admin_{$hook_name_part}_settings_{$section}"))) {
-            $section = empty($tab_sections) ? $section : (string) key($tab_sections);
-        }
+        $section = get_zamartz_settings_section_to_show($hook_name_part, $tab_slug, $current_section);
 
         if ($section !== '' && has_filter("zamartz_admin_{$hook_name_part}_settings_{$section}")) {
             $section_settings = apply_filters("zamartz_admin_{$hook_name_part}_settings_{$section}", array(), $section);
@@ -1031,7 +1096,7 @@ if (!function_exists('get_zamartz_outside_request_timeout')) {
     }
 }
 
-if (!function_exists('is_zamartz_late_value')) {
+if (!function_exists('zamartz_is_late_value')) {
     /**
      * Whether a value is a late value: a closure or array( object or class, method ), called when the screen is drawn.
      *
@@ -1042,7 +1107,7 @@ if (!function_exists('is_zamartz_late_value')) {
      * @param  mixed $value
      * @return bool
      */
-    function is_zamartz_late_value($value)
+    function zamartz_is_late_value($value)
     {
         if ($value instanceof Closure) {
             return true;
@@ -1055,9 +1120,9 @@ if (!function_exists('is_zamartz_late_value')) {
     }
 }
 
-if (!function_exists('resolve_zamartz_late_value')) {
+if (!function_exists('zamartz_resolve_late_value')) {
     /**
-     * The value itself, or what a late value returns. See is_zamartz_late_value().
+     * The value itself, or what a late value returns. See zamartz_is_late_value().
      *
      * Lets a section be registered before init with labels that are
      * translated only when they are shown (WordPress warns when a
@@ -1067,9 +1132,9 @@ if (!function_exists('resolve_zamartz_late_value')) {
      * @param  mixed $value
      * @return mixed
      */
-    function resolve_zamartz_late_value($value)
+    function zamartz_resolve_late_value($value)
     {
-        return is_zamartz_late_value($value) ? call_user_func($value) : $value;
+        return zamartz_is_late_value($value) ? call_user_func($value) : $value;
     }
 }
 
@@ -1103,22 +1168,22 @@ if (!function_exists('get_zamartz_callable_parameter_count')) {
     }
 }
 
-if (!function_exists('resolve_zamartz_late_value_with_arguments')) {
+if (!function_exists('zamartz_resolve_late_value_with_arguments')) {
     /**
      * The value itself, or what a late value returns when called with as many of these arguments as it takes.
      *
      * Zamartz_Settings_Section passes the drawing context ('zamartz',
      * 'woocommerce' or 'other') and the section. A late value that takes no arguments
-     * is called with none, exactly as resolve_zamartz_late_value() does.
+     * is called with none, exactly as zamartz_resolve_late_value() does.
      *
      * @since 2.4.2
      * @param  mixed $value
      * @param  array $arguments
      * @return mixed
      */
-    function resolve_zamartz_late_value_with_arguments($value, $arguments = array())
+    function zamartz_resolve_late_value_with_arguments($value, $arguments = array())
     {
-        if (!is_zamartz_late_value($value)) {
+        if (!zamartz_is_late_value($value)) {
             return $value;
         }
         $arguments = array_values((array) $arguments);
@@ -1170,7 +1235,7 @@ if (!function_exists('get_zamartz_field_notes_for_reply')) {
     }
 }
 
-if (!function_exists('is_zamartz_field_save_blocked')) {
+if (!function_exists('zamartz_is_field_save_blocked')) {
     /**
      * Whether a field is never saved: it is disabled or locked.
      *
@@ -1180,7 +1245,7 @@ if (!function_exists('is_zamartz_field_save_blocked')) {
      * @param  mixed $field  A field definition.
      * @return bool
      */
-    function is_zamartz_field_save_blocked($field)
+    function zamartz_is_field_save_blocked($field)
     {
         return is_array($field) && (!empty($field['disabled']) || !empty($field['locked']));
     }
@@ -1210,7 +1275,7 @@ if (!function_exists('get_zamartz_field_choice_label')) {
     function get_zamartz_field_choice_label($choice)
     {
         if (is_array($choice)) {
-            $choice = isset($choice['label']) ? resolve_zamartz_late_value($choice['label']) : '';
+            $choice = isset($choice['label']) ? zamartz_resolve_late_value($choice['label']) : '';
         }
         return is_scalar($choice) ? (string) $choice : '';
     }
@@ -1277,7 +1342,25 @@ if (!function_exists('get_zamartz_select_value_to_save')) {
         if (empty($disabled_choices)) {
             return array('save' => true, 'value' => $posted_value);
         }
-        $is_multi = (is_array($field) && !empty($field['is_multi'])) || is_array($posted_value);
+        $is_multi = is_array($field) && !empty($field['is_multi']);
+        if (!$is_multi && is_array($posted_value)) {
+            /*
+             * A one-choice select drawn once per rule set posts rule set number => choice (since 2.5.2; before,
+             * it was read as a list of choices and its rule set numbers were lost). Each rule set is decided on
+             * its own: a disabled choice posted keeps that rule set's stored choice, or is left out when none is stored.
+             */
+            $value_to_save = array();
+            foreach ($posted_value as $item_key => $posted_choice) {
+                if (is_scalar($posted_choice) && in_array((string) $posted_choice, $disabled_choices, true)) {
+                    if (is_array($stored_value) && array_key_exists($item_key, $stored_value)) {
+                        $value_to_save[$item_key] = $stored_value[$item_key];
+                    }
+                    continue;
+                }
+                $value_to_save[$item_key] = $posted_choice;
+            }
+            return array('save' => true, 'value' => $value_to_save);
+        }
         if (!$is_multi) {
             if (is_scalar($posted_value) && in_array((string) $posted_value, $disabled_choices, true)) {
                 return array('save' => false, 'value' => $stored_value);
@@ -1320,11 +1403,11 @@ if (!function_exists('get_zamartz_page_settings_fields')) {
                 if (!is_array($field)) {
                     continue;
                 }
-                if ($inherited_block && !is_zamartz_field_save_blocked($field)) {
+                if ($inherited_block && !zamartz_is_field_save_blocked($field)) {
                     $field['disabled'] = true;
                 }
                 if (isset($field['type']) && $field['type'] === 'multi_column' && isset($field['option_settings']) && is_array($field['option_settings'])) {
-                    $add_fields($field['option_settings'], $key, is_zamartz_field_save_blocked($field));
+                    $add_fields($field['option_settings'], $key, zamartz_is_field_save_blocked($field));
                     continue;
                 }
                 $found_fields[] = array('field' => $field, 'key' => (string) $key);
@@ -1377,13 +1460,311 @@ if (!function_exists('get_zamartz_declared_section_fields')) {
             return $declared_fields;
         }
         foreach (array('plugin', 'addon') as $hook_name_part) {
-            $hook_name = "zamartz_admin_{$hook_name_part}_settings_{$section_slug}";
-            if (!has_filter($hook_name)) {
+            if (!has_filter('zamartz_admin_' . $hook_name_part . '_settings_' . $section_slug)) {
                 continue;
             }
-            $page_settings = apply_filters($hook_name, array(), $section_slug);
+            //The filter's name is written out here so it visibly starts with zamartz_ (since 2.5.1)
+            $page_settings = apply_filters('zamartz_admin_' . $hook_name_part . '_settings_' . $section_slug, array(), $section_slug);
             $declared_fields = array_merge($declared_fields, get_zamartz_page_settings_fields(is_array($page_settings) ? $page_settings : array()));
         }
         return $declared_fields;
+    }
+}
+
+if (!function_exists('zamartz_has_deactivation_modal_been_printed')) {
+    /**
+     * Whether the deactivation feedback pop-up for this plugin was already printed on this page.
+     *
+     * Kept per request in the global $zamartz_deactivation_modals_printed, by plugin
+     * basename, so a plugin's row gets one pop-up whether the plugin hooks the
+     * trait's get_deactivation_plugin_modal() itself, the shared admin prints it
+     * (since 2.5.0), or both.
+     *
+     * @since 2.5.0
+     * @param  string $base_plugin_name  The plugin's basename (folder/file.php).
+     * @return bool
+     */
+    function zamartz_has_deactivation_modal_been_printed($base_plugin_name)
+    {
+        global $zamartz_deactivation_modals_printed;
+        return $base_plugin_name !== '' && is_array($zamartz_deactivation_modals_printed) && isset($zamartz_deactivation_modals_printed[$base_plugin_name]);
+    }
+}
+
+if (!function_exists('zamartz_print_deactivation_modal')) {
+    /**
+     * Print the deactivation feedback pop-up for one plugin row, and record that it was printed.
+     *
+     * The markup is the one get_deactivation_plugin_modal() has always printed
+     * (moved here in 2.5.0, unchanged): data-plugin is the row's plugin basename,
+     * and the Submit button's data-action the Ajax action the script calls.
+     *
+     * @since 2.5.0
+     * @param  string $base_plugin_name  The plugin's basename (folder/file.php).
+     * @param  string $ajax_action       The Ajax action that handles the answer.
+     */
+    function zamartz_print_deactivation_modal($base_plugin_name, $ajax_action)
+    {
+        global $zamartz_deactivation_modals_printed;
+        if (!is_array($zamartz_deactivation_modals_printed)) {
+            $zamartz_deactivation_modals_printed = array();
+        }
+        if ($base_plugin_name !== '') {
+            $zamartz_deactivation_modals_printed[$base_plugin_name] = true;
+        }
+
+        $reasons = array(
+            'not_needed' => array(__('I do not need this plugin any longer', 'woo-dis-comments-and-ratings'), __('What changed?', 'woo-dis-comments-and-ratings')),
+            'better_plugin' => array(__('I found a plugin that better fulfills my needs', 'woo-dis-comments-and-ratings'), __('What is the alternative plugin\'s name?', 'woo-dis-comments-and-ratings')),
+            'temporary_fix' => array(__('I only needed this for a short time / temporary fix', 'woo-dis-comments-and-ratings'), __('What was the temporary need?', 'woo-dis-comments-and-ratings')),
+            'plugin_broke' => array(__('This plugin broke my site when activated', 'woo-dis-comments-and-ratings'), __('What version of wordpress/other-plugins/themes are you using?', 'woo-dis-comments-and-ratings')),
+            'plugin_stopped' => array(__('The plugin stopped working at some point', 'woo-dis-comments-and-ratings'), __('What did you do prior to it not working?', 'woo-dis-comments-and-ratings')),
+            'plugin_other' => array(__('Other (OR DO NOT SHARE)', 'woo-dis-comments-and-ratings'), ''),
+        );
+
+        echo '
+		<div data-plugin="' . esc_attr($base_plugin_name) . '" class="zamartz-modal" role="dialog" aria-modal="true">
+		  <div class="zamartz-modal-content">
+                <div class="zamartz-modal-header">
+                    <button type="button" class="zamartz-modal-close" aria-label="' . esc_attr__('Close', 'woo-dis-comments-and-ratings') . '">×</button>
+                    <h3>' . esc_html__('If you have a moment, please let us know why you are deactivating', 'woo-dis-comments-and-ratings') . '</h3>
+                </div>
+                <div class="zamartz-modal-body">';
+        foreach ($reasons as $reason_value => $reason_text) {
+            echo '
+                    <p>
+                        <label>
+                            <input name="zamartz-deactivation-option" value="' . esc_attr($reason_value) . '" type="radio" class="zamartz-checkbox">
+                            <span>' . esc_html($reason_text[0]) . '</span>';
+            if ($reason_text[1] !== '') {
+                echo '
+                            <span class="zamartz-modal-input">
+                                <input type="text" name="zamartz-deactivation-answer" placeholder="' . esc_attr($reason_text[1]) . '">
+                            </span>';
+            }
+            echo '
+                        </label>
+                    </p>';
+        }
+        echo '
+                </div>
+                <div class="zamartz-modal-footer">
+                    <button data-action="' . esc_attr($ajax_action) . '" type="button" class="zamartz-submit-deactivate button button-default">
+                        ' . esc_html__('Submit & Deactivate', 'woo-dis-comments-and-ratings') . '
+                        <span class="dashicons dashicons-update spin" style="display: none;" aria-hidden="true"></span>
+                    </button>
+                    <button type="button" class="button button-primary zamartz-modal-close">' . esc_html__('Cancel', 'woo-dis-comments-and-ratings') . '</button>
+                </div>
+		    </div>
+		</div>';
+    }
+}
+
+if (!function_exists('get_zamartz_review_address')) {
+    /**
+     * The address of the dashboard's "Review Now" link.
+     *
+     * A plugin on WordPress.org may give the shared admin its slug there, in the
+     * array it passes to new Wp_Woo_Main_Zamartz_Admin(): 'wordpress_org_slug' =>
+     * '<slug>' (cleaned with sanitize_key()). When exactly one plugin that created
+     * the shared admin in this request gave a slug, the link goes straight to that
+     * plugin's review form; otherwise (none, or several) to the ZAMARTZ plugins on
+     * WordPress.org. A plugin not on WordPress.org leaves the key out and is never
+     * counted. The filter zamartz_admin_review_address ( string $address, array
+     * $slugs ) can change it.
+     *
+     * The plugins are read from the list the constructor keeps
+     * ($zamartz_deactivation_feedback_plugins, by basename), when asked.
+     *
+     * @since 2.5.1
+     * @return string  Not escaped; print it with esc_url().
+     */
+    function get_zamartz_review_address()
+    {
+        global $zamartz_deactivation_feedback_plugins;
+        $slugs = array();
+        foreach ((array) $zamartz_deactivation_feedback_plugins as $plugin) {
+            $plugin_data = (is_array($plugin) && isset($plugin['plugin_data']) && is_array($plugin['plugin_data'])) ? $plugin['plugin_data'] : array();
+            $slug = (isset($plugin_data['wordpress_org_slug']) && is_string($plugin_data['wordpress_org_slug'])) ? sanitize_key($plugin_data['wordpress_org_slug']) : '';
+            if ($slug !== '') {
+                $slugs[$slug] = true;
+            }
+        }
+        $slugs = array_keys($slugs);
+        if (count($slugs) === 1) {
+            $address = 'https://wordpress.org/support/plugin/' . rawurlencode($slugs[0]) . '/reviews/#new-post';
+        } else {
+            $address = 'https://profiles.wordpress.org/zamartz/#content-plugins';
+        }
+        $filtered_address = apply_filters('zamartz_admin_review_address', $address, $slugs);
+        return (is_string($filtered_address) && $filtered_address !== '') ? $filtered_address : $address;
+    }
+}
+
+/*
+ * The names 2.5.1 renamed, kept as wrappers (since 2.5.2).
+ *
+ * Each keeps its 2.5.0 signature and default arguments and calls the new
+ * name. A copy older than 2.5.1 defines these names itself in its own
+ * functions file; whichever file loads first defines them, and both do the
+ * same thing. Kept because a fatal "Call to undefined function" beside a
+ * released plugin outweighs a naming warning: every copy in the plugin
+ * repositories defines the names it calls, but copies released outside them
+ * could not be examined.
+ */
+
+if (!function_exists('set_zamartz_active_plugin_list')) {
+    /**
+     * The name before 2.5.1 of zamartz_set_active_plugin_list(), kept for code written against it.
+     *
+     * @since 2.5.2 (as a wrapper)
+     */
+    function set_zamartz_active_plugin_list($current_plugin)
+    {
+        return zamartz_set_active_plugin_list($current_plugin);
+    }
+}
+
+if (!function_exists('is_zamartz_admin_request_allowed')) {
+    /**
+     * The name before 2.5.1 of zamartz_is_admin_request_allowed(), kept for code written against it.
+     *
+     * @since 2.5.2 (as a wrapper)
+     */
+    function is_zamartz_admin_request_allowed($nonce_value, $nonce_action, $is_network_admin = false, $extra_capabilities = array())
+    {
+        return zamartz_is_admin_request_allowed($nonce_value, $nonce_action, $is_network_admin, $extra_capabilities);
+    }
+}
+
+if (!function_exists('is_zamartz_network_admin_request')) {
+    /**
+     * The name before 2.5.1 of zamartz_is_network_admin_request(), kept for code written against it.
+     *
+     * @since 2.5.2 (as a wrapper)
+     */
+    function is_zamartz_network_admin_request()
+    {
+        return zamartz_is_network_admin_request();
+    }
+}
+
+if (!function_exists('is_zamartz_option_name_allowed')) {
+    /**
+     * The name before 2.5.1 of zamartz_is_option_name_allowed(), kept for code written against it.
+     *
+     * @since 2.5.2 (as a wrapper)
+     */
+    function is_zamartz_option_name_allowed($field_name, $option_prefix)
+    {
+        return zamartz_is_option_name_allowed($field_name, $option_prefix);
+    }
+}
+
+if (!function_exists('is_zamartz_outside_content_allowed')) {
+    /**
+     * The name before 2.5.1 of zamartz_is_outside_content_allowed(), kept for code written against it.
+     *
+     * @since 2.5.2 (as a wrapper)
+     */
+    function is_zamartz_outside_content_allowed()
+    {
+        return zamartz_is_outside_content_allowed();
+    }
+}
+
+if (!function_exists('is_zamartz_dashboard_box_dismissed')) {
+    /**
+     * The name before 2.5.1 of zamartz_is_dashboard_box_dismissed(), kept for code written against it.
+     *
+     * @since 2.5.2 (as a wrapper)
+     */
+    function is_zamartz_dashboard_box_dismissed($box_key)
+    {
+        return zamartz_is_dashboard_box_dismissed($box_key);
+    }
+}
+
+if (!function_exists('dismiss_zamartz_dashboard_box')) {
+    /**
+     * The name before 2.5.1 of zamartz_dismiss_dashboard_box(), kept for code written against it.
+     *
+     * @since 2.5.2 (as a wrapper)
+     */
+    function dismiss_zamartz_dashboard_box($box_key)
+    {
+        return zamartz_dismiss_dashboard_box($box_key);
+    }
+}
+
+if (!function_exists('is_zamartz_late_value')) {
+    /**
+     * The name before 2.5.1 of zamartz_is_late_value(), kept for code written against it.
+     *
+     * @since 2.5.2 (as a wrapper)
+     */
+    function is_zamartz_late_value($value)
+    {
+        return zamartz_is_late_value($value);
+    }
+}
+
+if (!function_exists('resolve_zamartz_late_value')) {
+    /**
+     * The name before 2.5.1 of zamartz_resolve_late_value(), kept for code written against it.
+     *
+     * @since 2.5.2 (as a wrapper)
+     */
+    function resolve_zamartz_late_value($value)
+    {
+        return zamartz_resolve_late_value($value);
+    }
+}
+
+if (!function_exists('resolve_zamartz_late_value_with_arguments')) {
+    /**
+     * The name before 2.5.1 of zamartz_resolve_late_value_with_arguments(), kept for code written against it.
+     *
+     * @since 2.5.2 (as a wrapper)
+     */
+    function resolve_zamartz_late_value_with_arguments($value, $arguments = array())
+    {
+        return zamartz_resolve_late_value_with_arguments($value, $arguments);
+    }
+}
+
+if (!function_exists('is_zamartz_field_save_blocked')) {
+    /**
+     * The name before 2.5.1 of zamartz_is_field_save_blocked(), kept for code written against it.
+     *
+     * @since 2.5.2 (as a wrapper)
+     */
+    function is_zamartz_field_save_blocked($field)
+    {
+        return zamartz_is_field_save_blocked($field);
+    }
+}
+
+if (!function_exists('should_zamartz_admin_load_assets')) {
+    /**
+     * The name before 2.5.1 of zamartz_should_admin_load_assets(), kept for code written against it.
+     *
+     * @since 2.5.2 (as a wrapper)
+     */
+    function should_zamartz_admin_load_assets($screen_id, $request_arguments = null)
+    {
+        return zamartz_should_admin_load_assets($screen_id, $request_arguments);
+    }
+}
+
+if (!function_exists('send_zamartz_activation_events')) {
+    /**
+     * The name before 2.5.1 of zamartz_send_activation_events(), kept for code written against it.
+     *
+     * @since 2.5.2 (as a wrapper)
+     */
+    function send_zamartz_activation_events()
+    {
+        return zamartz_send_activation_events();
     }
 }

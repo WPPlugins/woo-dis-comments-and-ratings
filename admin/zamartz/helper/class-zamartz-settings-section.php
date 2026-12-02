@@ -230,7 +230,7 @@ if (!class_exists('Zamartz_Settings_Section')) {
          */
         private function resolve_label($label)
         {
-            return resolve_zamartz_late_value_with_arguments($label, array($this->draw_context, $this));
+            return zamartz_resolve_late_value_with_arguments($label, array($this->draw_context, $this));
         }
 
         /**
@@ -315,9 +315,9 @@ if (!class_exists('Zamartz_Settings_Section')) {
                 return $this->built_accordions;
             }
             $accordions = $this->definition['accordions'];
-            if (is_zamartz_late_value($accordions)) {
+            if (zamartz_is_late_value($accordions)) {
                 //Since 2.4.2 a callable that takes a second argument also gets the drawing context
-                $accordions = resolve_zamartz_late_value_with_arguments($accordions, array($this, $this->draw_context));
+                $accordions = zamartz_resolve_late_value_with_arguments($accordions, array($this, $this->draw_context));
             } elseif (is_callable($accordions)) {
                 $accordions = call_user_func($accordions, $this);
             }
@@ -374,7 +374,7 @@ if (!class_exists('Zamartz_Settings_Section')) {
                 return '';
             }
             $option_name = $field['option_settings']['name'];
-            return is_zamartz_option_name_allowed($option_name, $this->definition['option_prefix']) && strpos($option_name, $this->definition['option_prefix'] . '__remove__') !== 0 ? $option_name : '';
+            return zamartz_is_option_name_allowed($option_name, $this->definition['option_prefix']) && strpos($option_name, $this->definition['option_prefix'] . '__remove__') !== 0 ? $option_name : '';
         }
 
         /**
@@ -402,6 +402,17 @@ if (!class_exists('Zamartz_Settings_Section')) {
          */
         public function get_savable_fields()
         {
+            return $this->filter_savable_fields($this->get_declared_savable_fields());
+        }
+
+        /**
+         * The option names this section may save before the filter: option name => field definition, or false for a disabled or locked field.
+         *
+         * @since  2.5.2 (the first half of get_savable_fields(), unchanged)
+         * @return array
+         */
+        private function get_declared_savable_fields()
+        {
             $savable_fields = array();
             foreach ($this->get_accordions() as $accordion) {
                 foreach ($accordion['fields'] as $field) {
@@ -413,7 +424,7 @@ if (!class_exists('Zamartz_Settings_Section')) {
                         continue;
                     }
                     //A disabled field is kept out by name, so a second definition of the same name cannot bring it back
-                    if (is_zamartz_field_save_blocked($field)) {
+                    if (zamartz_is_field_save_blocked($field)) {
                         $savable_fields[$option_name] = false;
                         continue;
                     }
@@ -424,10 +435,22 @@ if (!class_exists('Zamartz_Settings_Section')) {
                 }
             }
             foreach ((array) $this->definition['option_names'] as $option_name) {
-                if (is_string($option_name) && is_zamartz_option_name_allowed($option_name, $this->definition['option_prefix']) && !array_key_exists($option_name, $savable_fields)) {
+                if (is_string($option_name) && zamartz_is_option_name_allowed($option_name, $this->definition['option_prefix']) && !array_key_exists($option_name, $savable_fields)) {
                     $savable_fields[$option_name] = array();
                 }
             }
+            return $savable_fields;
+        }
+
+        /**
+         * The declared fields less the disabled and locked ones, through the filter zamartz_admin_section_savable_fields_<section>.
+         *
+         * @since  2.5.2 (the second half of get_savable_fields(), unchanged)
+         * @param  array $savable_fields  From get_declared_savable_fields().
+         * @return array  Option name => the field definition.
+         */
+        private function filter_savable_fields($savable_fields)
+        {
             $savable_fields = array_filter(
                 $savable_fields,
                 static function ($field) {
@@ -440,7 +463,7 @@ if (!class_exists('Zamartz_Settings_Section')) {
             $savable_fields = array();
             foreach ((is_array($filtered_fields) ? $filtered_fields : array()) as $option_name => $field) {
                 $option_name = (string) $option_name;
-                if (!is_zamartz_option_name_allowed($option_name, $this->definition['option_prefix']) || strpos($option_name, $this->definition['option_prefix'] . '__remove__') === 0) {
+                if (!zamartz_is_option_name_allowed($option_name, $this->definition['option_prefix']) || strpos($option_name, $this->definition['option_prefix'] . '__remove__') === 0) {
                     continue;
                 }
                 $savable_fields[$option_name] = is_array($field) ? $field : array();
@@ -581,7 +604,15 @@ if (!class_exists('Zamartz_Settings_Section')) {
          * For a WooCommerce settings tab, call it from the tab's
          * woocommerce_settings_tabs_<tab> action. WooCommerce already wraps the
          * tab in a form, so by default no form is opened here, and WooCommerce's
-         * own Save button is hidden (the rail has the section's).
+         * own Save button is left out (the rail has the section's).
+         *
+         * Since 2.5.1 that is done without writing WooCommerce's global variable
+         * $hide_save_button: the wrapper carries the class zamartz-section-inside-form,
+         * the shared stylesheet hides WooCommerce's .woocommerce-save-button in a form
+         * holding such a wrapper (so it never shows), and the shared script removes
+         * that button from the form when the page is ready, so it cannot be pressed
+         * or submit the form on Enter. A plugin that still sets the global itself
+         * keeps working: WooCommerce then prints no button and nothing is removed.
          *
          * @param array $arguments {
          *     @type bool $inside_form   True (default) when the page already has a form around this.
@@ -599,10 +630,7 @@ if (!class_exists('Zamartz_Settings_Section')) {
             }
             $previous_context = $this->draw_context;
             $this->set_draw_context($arguments['context']);
-            if ($arguments['inside_form']) {
-                //WooCommerce reads this to leave out its own Save button
-                $GLOBALS['hide_save_button'] = true;
-            } else {
+            if (!$arguments['inside_form']) {
                 echo '<form method="post" action="" enctype="multipart/form-data">';
             }
 
@@ -622,7 +650,8 @@ if (!class_exists('Zamartz_Settings_Section')) {
                 $page_structure[] = $structure;
             }
 
-            echo '<div class="zamartz-wrapper zamartz-section-' . esc_attr($this->get_section_slug()) . '" data-input_prefix="' . esc_attr($this->definition['option_prefix']) . '">';
+            //Inside the host page's form (WooCommerce's): the class has the shared stylesheet and script leave out that form's own Save button (since 2.5.1)
+            echo '<div class="zamartz-wrapper zamartz-section-' . esc_attr($this->get_section_slug()) . ($arguments['inside_form'] ? ' zamartz-section-inside-form' : '') . '" data-input_prefix="' . esc_attr($this->definition['option_prefix']) . '">';
             echo '<div id="zamartz-message" role="status" aria-live="polite"></div>';
             $this->generate_column_html($page_structure, $arguments['show_heading'] ? $this->get_section_information() : '');
             echo '</div>';
@@ -634,25 +663,100 @@ if (!class_exists('Zamartz_Settings_Section')) {
         }
 
         /**
+         * Every declared field's definition with its label resolved for this screen, by option name (the last definition of a name wins, as in a save).
+         *
+         * Kept for disabled and locked fields too, so the reply can name them.
+         *
+         * @since  2.5.2
+         * @return array  Option name => field definition.
+         */
+        private function get_declared_field_definitions()
+        {
+            $definitions = array();
+            foreach ($this->get_accordions() as $accordion) {
+                foreach ($accordion['fields'] as $field) {
+                    $option_name = $this->get_field_option_name($field);
+                    if ($option_name === '' || $this->is_non_saving_field($field)) {
+                        continue;
+                    }
+                    if (isset($field['title'])) {
+                        $field['title'] = $this->resolve_label($field['title']);
+                    }
+                    $definitions[$option_name] = $field;
+                }
+            }
+            return $definitions;
+        }
+
+        /**
+         * The declared fields the form posted, in save order, for zamartz_save_changed_settings().
+         *
+         * @since  2.5.0
+         * @param  array $posted_fields   The posted form.
+         * @param  array $savable_fields  From get_savable_fields(), asked once by the save (since 2.5.2 passed in).
+         * @return array  Each array( 'option_name' => ..., 'field' => definition, 'value' => posted value ).
+         */
+        private function get_posted_savable_fields($posted_fields, $savable_fields)
+        {
+            $entries = array();
+            foreach ($savable_fields as $option_name => $field) {
+                if (array_key_exists($option_name, $posted_fields)) {
+                    $entries[] = array(
+                        'option_name' => $option_name,
+                        'field' => $field,
+                        'value' => $posted_fields[$option_name],
+                    );
+                }
+            }
+            return $entries;
+        }
+
+        /**
          * Save the section. The one handler for both screens (wp_ajax_zamartz_save_section_<section>).
          *
          * Needs the section's capability (by default the ZAMARTZ capability)
-         * and the settings nonce. Saves only the option names this section
+         * and the settings nonce. Considers only the option names this section
          * declares (its fields, an add-on's fields, and option_names), less
          * disabled and locked fields and what the filter
          * zamartz_admin_section_savable_fields_<section> leaves out (see
-         * get_savable_fields()), each cleaned by its sanitize_callback or by
-         * sanitize_zamartz_setting_value(). A declared field missing from the
-         * form is left as it is; a select posted with a choice that cannot be
-         * picked keeps its stored value. Answers with the JSON the shared
-         * script reads (status, message, class), then runs the action
-         * zamartz_admin_section_saved_<section> with the saved values.
+         * get_savable_fields(); the filter is asked once, before anything is
+         * written). A declared field missing from the form is left as it is;
+         * a select posted with a choice that cannot be picked keeps its stored
+         * value.
+         *
+         * Since 2.5.0 it writes only what changed (zamartz_save_changed_settings()):
+         * - a field posted as it is stored (compared before any cleaning, see
+         *   zamartz_is_posted_value_same_as_stored()) is not written and its
+         *   sanitize_callback does not run, so an untouched save leaves every
+         *   option byte for byte as it was;
+         * - a field with nothing stored is written, as before;
+         * - a select whose stored choice is not among the choices offered is
+         *   left out, whatever is posted (a multi-select keeps such members);
+         * - an edited field is cleaned by its sanitize_callback or by
+         *   sanitize_zamartz_setting_value(); in an array (rule set) option
+         *   the items posted as stored keep their stored bytes, unless the
+         *   callback changed them because of an edit (see
+         *   get_zamartz_setting_value_to_write()).
+         *
+         * Answers with the JSON the shared script reads (status, message,
+         * class), the same when nothing needed writing. Since 2.5.2, when the
+         * save left out a declared field the person changed (a disabled or
+         * locked field posted, a field the savable-fields filter removed, a
+         * disabled choice posted) with a stored value other than the one
+         * posted, the message names those fields (see
+         * get_zamartz_settings_saved_reply()). Then it runs the action
+         * zamartz_admin_section_saved_<section> with:
+         * 1. as before 2.5.0, every posted field the save accepted, option
+         *    name => the value now stored for it (written, or left as stored
+         *    because nothing needed writing);
+         * 2. the section;
+         * 3. (since 2.5.0) option name => value for only the fields written.
          */
         public function save_section_ajax()
         {
             $posted_fields = get_zamartz_posted_form_data();
             $nonce_value = isset($posted_fields['zamartz_settings_nonce']) && is_string($posted_fields['zamartz_settings_nonce']) ? $posted_fields['zamartz_settings_nonce'] : '';
-            $is_network_admin = is_zamartz_network_admin_request();
+            $is_network_admin = zamartz_is_network_admin_request();
             if ($this->definition['capability'] !== '' && !$is_network_admin) {
                 //The section's own capability replaces the ZAMARTZ one for this save only
                 $refusal_reason = '';
@@ -679,37 +783,33 @@ if (!class_exists('Zamartz_Settings_Section')) {
             $referer = isset($posted_fields['_wp_http_referer']) && is_string($posted_fields['_wp_http_referer']) ? $posted_fields['_wp_http_referer'] : '';
             $this->set_draw_context(strpos($referer, 'page=wc-settings') !== false ? 'woocommerce' : 'zamartz');
 
-            $saved_values = array();
-            foreach ($this->get_savable_fields() as $option_name => $field) {
-                if (!array_key_exists($option_name, $posted_fields)) {
+            //Written since 2.5.0 only where something changed (see zamartz-section-save-functions.php)
+            if (!function_exists('zamartz_save_changed_settings')) {
+                require_once __DIR__ . '/zamartz-section-save-functions.php';
+            }
+            //The filter is asked once, before anything is written
+            $declared_fields = $this->get_declared_savable_fields();
+            $savable_fields = $this->filter_savable_fields($declared_fields);
+            $save_result = zamartz_save_changed_settings($this->get_posted_savable_fields($posted_fields, $savable_fields), true);
+
+            //Declared fields posted and changed that the save did not take: named in the reply (since 2.5.2)
+            $left_out_titles = array();
+            $field_definitions = $this->get_declared_field_definitions();
+            foreach ($declared_fields as $option_name => $field) {
+                $option_name = (string) $option_name;
+                $is_left_out = !array_key_exists($option_name, $savable_fields) || array_key_exists($option_name, $save_result['left_out_changed']);
+                if (!$is_left_out || !array_key_exists($option_name, $posted_fields)) {
                     continue;
                 }
-                $value = $posted_fields[$option_name];
-                if (isset($field['type']) && $field['type'] === 'select') {
-                    $select_value = get_zamartz_select_value_to_save($field, $value, get_option($option_name));
-                    if (!$select_value['save']) {
-                        continue;
-                    }
-                    $value = $select_value['value'];
+                if (array_key_exists($option_name, $save_result['left_out_changed']) || zamartz_is_posted_value_changed($posted_fields[$option_name], get_zamartz_stored_setting($option_name))) {
+                    $definition = isset($field_definitions[$option_name]) ? $field_definitions[$option_name] : (is_array($field) ? $field : array());
+                    $left_out_titles[] = get_zamartz_field_title_for_reply($definition, $option_name);
                 }
-                if (isset($field['sanitize_callback']) && is_callable($field['sanitize_callback'])) {
-                    $value = call_user_func($field['sanitize_callback'], $value, $field);
-                } else {
-                    $value = sanitize_zamartz_setting_value($value);
-                }
-                update_option($option_name, $value);
-                $saved_values[$option_name] = $value;
             }
 
-            do_action('zamartz_admin_section_saved_' . $this->get_section_slug(), $saved_values, $this);
+            do_action('zamartz_admin_section_saved_' . $this->get_section_slug(), $save_result['saved_values'], $this, $save_result['written_values']);
 
-            echo wp_json_encode(
-                array(
-                    'status' => true,
-                    'message' => '<p><strong>' . esc_html__('Your settings have been saved.', 'woo-dis-comments-and-ratings') . '</strong></p>',
-                    'class' => 'updated inline',
-                )
-            );
+            echo wp_json_encode(get_zamartz_settings_saved_reply($left_out_titles));
             wp_die();
         }
     }

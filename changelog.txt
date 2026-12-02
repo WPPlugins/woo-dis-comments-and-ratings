@@ -4,6 +4,10 @@ The two newest versions are in readme.txt.
 
 == Changelog ==
 
+= 4.1.1 =
+
+* Maintenance and compatibility improvements; no change in how the plugin works.
+
 = 4.1.0 =
 
 * New: the Product comments block. On a block theme, place it in the single product template (Appearance > Editor) to show the Disqus thread exactly there instead of in a tab. It takes the theme's colours, spacing, typography, borders and width.

@@ -208,10 +208,22 @@
             message.html('');
         },
         init: function () {
+            zamartzMain.removeHostSaveButton();
             var zamartz_section_type = zamartzMain.getSectionType();
             var zamartz_select2_args = zamartzMain.getSelect2Args();
             zamartzMain.mainHandler(zamartz_section_type, zamartz_select2_args);
             zamartzMain.affixHandler();
+        },
+        /**
+         * A section drawn inside the host page's form (WooCommerce's settings form) has its
+         * own Save button in the rail, so WooCommerce's is left out (since 2.5.1; before,
+         * the section set WooCommerce's global $hide_save_button). The stylesheet already
+         * hides the button; removing it means it cannot be pressed, reached with Tab, or
+         * submit the form when Enter is pressed in a field, as when WooCommerce left it out.
+         * Only the button goes: the rest of WooCommerce's <p class="submit"> (its nonce) stays.
+         */
+        removeHostSaveButton: function () {
+            $('.zamartz-section-inside-form').closest('form').find('p.submit .woocommerce-save-button').remove();
         },
         getSectionType: function () {
             return $('.zamartz-wrapper').data('section_type');
@@ -460,7 +472,7 @@
                         is_network_admin: zamartz_localized_object.is_network_admin
                     },
                     success: function (response) {
-                        var responseData = jQuery.parseJSON(response);
+                        var responseData = JSON.parse(response);
                         if (responseData.success == true) {
                             $('.zamartz-admin-tracker-notice').hide('slow');
                         }
@@ -568,7 +580,7 @@
                         zamartzLicense.applyScreenData(button, response.data);
                         zamartzLicense.finishChange('cleared', input_prefix, response, panel);
                     }
-                    message.focus();
+                    message.trigger('focus');
                 });
             });
 
@@ -634,7 +646,7 @@
                         }
                         zamartzLicense.finishChange(type === 'deactivation' ? 'deactivated' : 'activated', input_prefix, response, panel);
                     }
-                    message.focus();
+                    message.trigger('focus');
                 });
             });
 
@@ -685,7 +697,7 @@
                         //Display success message
                         message.addClass('success').html(zamartzLicense.getMessage(response));
                     }
-                    message.focus();
+                    message.trigger('focus');
                 });
             });
 
@@ -775,15 +787,80 @@
                 });
             });
 
+            /**
+             * The deactivation pop-up and the keyboard (since 2.5.1), for the pop-up the shared
+             * admin prints and for one a plugin prints itself (the same markup):
+             * - opening it moves focus into it: the first reason, or the dialog itself;
+             * - Tab and Shift+Tab stay inside it, from the last control to the first and back;
+             * - Escape closes it, as Cancel and the × do;
+             * - closing it gives focus back to the Deactivate link that opened it.
+             * Its heading gives the dialog its name (aria-labelledby), set here so markup
+             * printed by older plugins gets it too.
+             */
+            var focusable_in_modal = function (modal) {
+                return modal.find('a[href], button, input, select, textarea').filter(':visible').filter(function () {
+                    return !$(this).prop('disabled') && $(this).attr('type') !== 'hidden';
+                });
+            };
+            var close_modal = function (modal) {
+                modal.hide();
+                var opener = modal.data('zamartz_opener');
+                modal.data('zamartz_opener', null);
+                if (opener) {
+                    $(opener).trigger('focus');
+                }
+            };
             $('tr').on('click', '.deactivate a', function (e) {
                 var data_plugin = $(this).closest('tr').data('plugin');
-                if ($('.zamartz-modal[data-plugin="' + data_plugin + '"]').length) {
+                var modal = $('.zamartz-modal[data-plugin="' + data_plugin + '"]').first();
+                if (modal.length) {
                     e.preventDefault();
-                    $('.zamartz-modal[data-plugin="' + data_plugin + '"]').show();
+                    modal.data('zamartz_opener', this);
+                    var heading = modal.find('.zamartz-modal-header h3').first();
+                    if (heading.length && !modal.attr('aria-labelledby') && !modal.attr('aria-label')) {
+                        if (!heading.attr('id')) {
+                            heading.attr('id', 'zamartz-modal-title-' + String(data_plugin).replace(/[^A-Za-z0-9_-]/g, '-'));
+                        }
+                        modal.attr('aria-labelledby', heading.attr('id'));
+                    }
+                    modal.show();
+                    var first_reason = modal.find('input[name="zamartz-deactivation-option"]').first();
+                    if (first_reason.length) {
+                        first_reason.trigger('focus');
+                    } else {
+                        modal.attr('tabindex', '-1').trigger('focus');
+                    }
                 }
             });
             $('.zamartz-modal-close').on('click', function () {
-                $(this).closest('.zamartz-modal').hide();
+                close_modal($(this).closest('.zamartz-modal'));
+            });
+            $(document).on('keydown', '.zamartz-modal', function (e) {
+                var modal = $(this);
+                if (e.key === 'Escape' || e.key === 'Esc' || e.keyCode === 27) {
+                    e.preventDefault();
+                    close_modal(modal);
+                    return;
+                }
+                if (e.key !== 'Tab' && e.keyCode !== 9) {
+                    return;
+                }
+                var controls = focusable_in_modal(modal);
+                if (!controls.length) {
+                    e.preventDefault();
+                    return;
+                }
+                var first_control = controls.get(0);
+                var last_control = controls.get(controls.length - 1);
+                var active = document.activeElement;
+                var is_inside = active && modal.find('*').toArray().indexOf(active) !== -1;
+                if (e.shiftKey && (active === first_control || !is_inside)) {
+                    e.preventDefault();
+                    $(last_control).trigger('focus');
+                } else if (!e.shiftKey && (active === last_control || !is_inside)) {
+                    e.preventDefault();
+                    $(first_control).trigger('focus');
+                }
             });
             $('input[name="zamartz-deactivation-option"]').on('click', function () {
                 $(this).closest('.zamartz-modal-body').find('.zamartz-modal-input').each(function () {
@@ -791,13 +868,51 @@
                 });
                 $(this).parent().find('.zamartz-modal-input input').show();
             });
+            /**
+             * Submit & Deactivate. The answer is sent, then the plugin is deactivated:
+             * by the handler when it answers that it did (status true), and otherwise
+             * (the request failed, was refused, answered something unreadable, or took
+             * longer than a few seconds) by going to the row's own Deactivate link,
+             * core's address with its own nonce, so the plugin is never left active.
+             * Before 2.5.0 the page was reloaded whatever happened, which left the
+             * plugin active when the request failed.
+             */
             $('.zamartz-submit-deactivate').on('click', function (e) {
-                var modal = $(this).closest('.zamartz-modal');
-                var action = $(this).data('action');
+                var submit_button = $(this);
+                var modal = submit_button.closest('.zamartz-modal');
+                var action = submit_button.data('action');
+                var plugin_basename = modal.data('plugin');
                 var option_selector = modal.find('.zamartz-checkbox:checked');
                 var option_selected = option_selector.val();
                 var option_value = option_selector.parent().find('.zamartz-modal-input input').val();
-                var dashicon = $(this).find('.dashicons');
+                var dashicon = submit_button.find('.dashicons');
+                var deactivate_address = '';
+                //The plugin's own row, the one with a Deactivate link: core prints an update row with the same data-plugin after it, without one
+                $('tr').each(function () {
+                    var row_address = $(this).data('plugin') === plugin_basename ? $(this).find('.deactivate a').attr('href') || '' : '';
+                    if (row_address !== '') {
+                        deactivate_address = row_address;
+                        return false;
+                    }
+                });
+                var finished = false;
+                var finish = function (plugin_was_deactivated) {
+                    if (finished) {
+                        return;
+                    }
+                    finished = true;
+                    clearTimeout(wait_timer);
+                    //Hide spinner
+                    dashicon.hide();
+                    if (!plugin_was_deactivated && deactivate_address !== '') {
+                        location.href = deactivate_address;
+                        return;
+                    }
+                    location.reload();
+                };
+                var wait_timer = setTimeout(function () {
+                    finish(false);
+                }, 5000);
                 //Show spinner
                 dashicon.show();
                 $.ajax({
@@ -805,42 +920,55 @@
                     type: 'POST',
                     data: {
                         action: action,
+                        plugin: plugin_basename,
                         option_selected: option_selected,
                         option_value: option_value,
                         is_network_admin: zamartz_localized_object.is_network_admin,
                         zamartz_nonce: zamartz_localized_object.deactivate_nonce
                     }
-                }).always(function (json) {
-
-                    //Hide spinner
-                    dashicon.hide();
-                    //Get AJAX response
-                    location.reload();
-
+                }).done(function (response) {
+                    var answer = null;
+                    try {
+                        answer = typeof response === 'string' ? JSON.parse(response) : response;
+                    } catch (problem) {
+                        answer = null;
+                    }
+                    finish(!!answer && typeof answer === 'object' && answer.status === true);
+                }).fail(function () {
+                    finish(false);
                 });
             });
 
+            /**
+             * Review Now (since 2.5.1) is a real link to the review page, opened in a new tab.
+             * The click is not held: the Review event is sent on the side, as a plain request
+             * whose answer is ignored, whatever it is (refused, failed, unreadable), so nothing
+             * here can throw or stop the link. Consent is checked on the server, by the sender.
+             * A button drawn by an older template ("#" as its address) is sent to the ZAMARTZ
+             * plugins on WordPress.org at once, as before but without waiting for the request.
+             */
             $('.zamartz-review-now').on('click', function (e) {
-                e.preventDefault();
-                var current_screen = $(this).data('current_screen');
-                var current_status = $(this).data('current_status');
-                $.ajax({
-                    url: zamartz_localized_object.ajax_url,
-                    type: 'POST',
-                    data: {
-                        action: 'zamartz_review_now_ajax',
-                        current_screen: current_screen,
-                        current_status: current_status,
-                        zamartz_nonce: zamartz_localized_object.review_nonce,
-                        is_network_admin: zamartz_localized_object.is_network_admin
-                    }
-                }).always(function (json) {
-                    //Get AJAX response
-                    var response = jQuery.parseJSON(json);
-                    if (response.status === true) {
-                        window.location.href = "https://profiles.wordpress.org/zamartz/#content-plugins";
-                    }
-                });
+                var review_link = $(this);
+                var link_address = review_link.attr('href') || '';
+                try {
+                    $.ajax({
+                        url: zamartz_localized_object.ajax_url,
+                        type: 'POST',
+                        data: {
+                            action: 'zamartz_review_now_ajax',
+                            current_screen: review_link.data('current_screen'),
+                            current_status: review_link.data('current_status'),
+                            zamartz_nonce: zamartz_localized_object.review_nonce,
+                            is_network_admin: zamartz_localized_object.is_network_admin
+                        }
+                    });
+                } catch (problem) {
+                    //Recording the click is never worth stopping the link for
+                }
+                if (link_address === '' || link_address === '#') {
+                    e.preventDefault();
+                    location.href = 'https://profiles.wordpress.org/zamartz/#content-plugins';
+                }
             });
 
             /** Close a dashboard box (the review request, the paid add-ons notice) **/

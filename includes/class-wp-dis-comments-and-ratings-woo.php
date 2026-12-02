@@ -34,7 +34,7 @@ class Wp_Woo_Dis_Comments_And_Ratings {
 	 * @since 4.0.0
 	 * @var string
 	 */
-	const BUNDLED_ZAMARTZ_ADMIN_VERSION = '2.4.4';
+	const BUNDLED_ZAMARTZ_ADMIN_VERSION = '2.5.2';
 
 	/**
 	 * The settings section slug, in the address of ZAMARTZ > Settings > Plugins and Paid Add-Ons.
@@ -392,8 +392,10 @@ class Wp_Woo_Dis_Comments_And_Ratings {
 		}
 		new Wp_Woo_Main_Zamartz_Admin(
 			array(
-				'plugin_url'  => $this->plugin_url,
-				'plugin_name' => $this->plugin_name,
+				'plugin_url'         => $this->plugin_url,
+				'plugin_name'        => $this->plugin_name,
+				// The directory slug: "Review Now" on the ZAMARTZ Dashboard opens this plugin's review page.
+				'wordpress_org_slug' => 'woo-dis-comments-and-ratings',
 			)
 		);
 

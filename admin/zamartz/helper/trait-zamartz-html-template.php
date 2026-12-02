@@ -877,7 +877,8 @@ trait Zamartz_HTML_Template
                 $is_multi = isset($settings['is_multi']) ? $settings['is_multi'] : false;
 
                 $selected_value = isset($settings['input_value']) ? $settings['input_value'] : '';
-                if (empty($selected_value)) {
+                //A stored "0" is a value, not nothing (since 2.5.2); empty() alone would drop it
+                if (empty($selected_value) && $selected_value !== '0' && $selected_value !== 0) {
                     $selected_value = $this->get_field_stored_value(array('form_data' => $form_data), $option_name, $key);
                     $selected_value = $selected_value === false ? '' : $selected_value;
                 }
@@ -915,6 +916,20 @@ trait Zamartz_HTML_Template
                     //A choice that cannot be picked (since 2.4.1); when it is the stored one it still shows as chosen
                     $is_choice_disabled = in_array((string) $option_index, $disabled_choices, true);
                     echo '<option' . ($is_selected ? ' selected' : '') . ($is_choice_disabled ? ' disabled' : '') . ' value="' . esc_attr($option_index) . '">' . esc_html(get_zamartz_field_choice_label($option_title)) . '</option>';
+                }
+                /*
+                 * A one-choice select whose stored value is not one of its choices (since 2.5.2): that value is added
+                 * last, chosen and disabled, labelled as no longer available. The shared script posts no choice for
+                 * the select while it stays chosen, so the stored value is kept; any other choice picked is saved.
+                 * Without it the browser showed and posted the first choice.
+                 *
+                 * Not for a select drawn once per rule set (a key in its name): the form would then post the
+                 * option's other rule sets without this one, and a save builds the option from what is posted, so
+                 * the rule set would be lost. Such a select is drawn as before 2.5.2.
+                 */
+                if ($key === '' && $is_multi !== true && $is_select2 !== true && !empty($field_options) && is_scalar($selected_value) && !is_bool($selected_value) && (string) $selected_value !== '' && !in_array((string) $selected_value, array_map('strval', array_keys($field_options)), true)) {
+                    /* translators: %s: a value saved earlier that the setting no longer offers, such as "product". */
+                    echo '<option selected disabled value="' . esc_attr((string) $selected_value) . '">' . esc_html(sprintf(__('%s (no longer available)', 'woo-dis-comments-and-ratings'), (string) $selected_value)) . '</option>';
                 }
                 echo '</select>';
                 break;
@@ -1007,7 +1022,10 @@ trait Zamartz_HTML_Template
                     if (isset($option_settings['data-params'])) {
                         $this->print_data_attributes($option_settings['data-params']);
                     }
-                    echo ($button_address === '#' ? ' role="button"' : '') . ' class="' . esc_attr('button button-primary' . $notice_btn_class) . '" href="' . esc_url($button_address) . '">' . esc_html(wp_strip_all_tags((string) $notice_btn_text)) . '</a>
+                    //btn_target and btn_rel (since 2.5.1, optional): printed only when given, so other boxes draw as before
+                    $notice_btn_target = (isset($option_settings['btn_target']) && is_string($option_settings['btn_target'])) ? $option_settings['btn_target'] : '';
+                    $notice_btn_rel = (isset($option_settings['btn_rel']) && is_string($option_settings['btn_rel'])) ? $option_settings['btn_rel'] : '';
+                    echo ($button_address === '#' ? ' role="button"' : '') . ' class="' . esc_attr('button button-primary' . $notice_btn_class) . '" href="' . esc_url($button_address) . '"' . ($notice_btn_target !== '' ? ' target="' . esc_attr($notice_btn_target) . '"' : '') . ($notice_btn_rel !== '' ? ' rel="' . esc_attr($notice_btn_rel) . '"' : '') . '>' . esc_html(wp_strip_all_tags((string) $notice_btn_text)) . '</a>
 						</p>';
                 }
                 echo '
@@ -1107,7 +1125,7 @@ trait Zamartz_HTML_Template
                     if (!is_array($button)) {
                         continue;
                     }
-                    $button_label = isset($button['label']) ? get_zamartz_scalar_text(resolve_zamartz_late_value($button['label'])) : '';
+                    $button_label = isset($button['label']) ? get_zamartz_scalar_text(zamartz_resolve_late_value($button['label'])) : '';
                     $button_class = isset($button['class']) && is_string($button['class']) ? $button['class'] : 'button';
                     $is_button_disabled = $is_disabled || !empty($button['disabled']);
                     $has_link = isset($button['link']) && is_scalar($button['link']) && (string) $button['link'] !== '';
@@ -1261,50 +1279,11 @@ trait Zamartz_HTML_Template
         $base_plugin_name = (isset($this->plugin_url) && is_array($this->plugin_url) && isset($this->plugin_url['base_plugin_name'])) ? $this->plugin_url['base_plugin_name'] : '';
         $plugin_input_prefix = isset($this->plugin_input_prefix) ? (string) $this->plugin_input_prefix : '';
 
-        $reasons = array(
-            'not_needed' => array(__('I do not need this plugin any longer', 'woo-dis-comments-and-ratings'), __('What changed?', 'woo-dis-comments-and-ratings')),
-            'better_plugin' => array(__('I found a plugin that better fulfills my needs', 'woo-dis-comments-and-ratings'), __('What is the alternative plugin\'s name?', 'woo-dis-comments-and-ratings')),
-            'temporary_fix' => array(__('I only needed this for a short time / temporary fix', 'woo-dis-comments-and-ratings'), __('What was the temporary need?', 'woo-dis-comments-and-ratings')),
-            'plugin_broke' => array(__('This plugin broke my site when activated', 'woo-dis-comments-and-ratings'), __('What version of wordpress/other-plugins/themes are you using?', 'woo-dis-comments-and-ratings')),
-            'plugin_stopped' => array(__('The plugin stopped working at some point', 'woo-dis-comments-and-ratings'), __('What did you do prior to it not working?', 'woo-dis-comments-and-ratings')),
-            'plugin_other' => array(__('Other (OR DO NOT SHARE)', 'woo-dis-comments-and-ratings'), ''),
-        );
-
-        echo '
-		<div data-plugin="' . esc_attr($base_plugin_name) . '" class="zamartz-modal" role="dialog" aria-modal="true">
-		  <div class="zamartz-modal-content">
-                <div class="zamartz-modal-header">
-                    <button type="button" class="zamartz-modal-close" aria-label="' . esc_attr__('Close', 'woo-dis-comments-and-ratings') . '">×</button>
-                    <h3>' . esc_html__('If you have a moment, please let us know why you are deactivating', 'woo-dis-comments-and-ratings') . '</h3>
-                </div>
-                <div class="zamartz-modal-body">';
-        foreach ($reasons as $reason_value => $reason_text) {
-            echo '
-                    <p>
-                        <label>
-                            <input name="zamartz-deactivation-option" value="' . esc_attr($reason_value) . '" type="radio" class="zamartz-checkbox">
-                            <span>' . esc_html($reason_text[0]) . '</span>';
-            if ($reason_text[1] !== '') {
-                echo '
-                            <span class="zamartz-modal-input">
-                                <input type="text" name="zamartz-deactivation-answer" placeholder="' . esc_attr($reason_text[1]) . '">
-                            </span>';
-            }
-            echo '
-                        </label>
-                    </p>';
+        //Since 2.5.0 the shared admin prints this pop-up for every plugin itself; a plugin's row gets it once, whichever prints first.
+        if (zamartz_has_deactivation_modal_been_printed((string) $base_plugin_name)) {
+            return;
         }
-        echo '
-                </div>
-                <div class="zamartz-modal-footer">
-                    <button data-action="' . esc_attr($plugin_input_prefix . 'deactitvate_plugin') . '" type="button" class="zamartz-submit-deactivate button button-default">
-                        ' . esc_html__('Submit & Deactivate', 'woo-dis-comments-and-ratings') . '
-                        <span class="dashicons dashicons-update spin" style="display: none;" aria-hidden="true"></span>
-                    </button>
-                    <button type="button" class="button button-primary zamartz-modal-close">' . esc_html__('Cancel', 'woo-dis-comments-and-ratings') . '</button>
-                </div>
-		    </div>
-		</div>';
+        zamartz_print_deactivation_modal((string) $base_plugin_name, $plugin_input_prefix . 'deactitvate_plugin');
     }
     /**
      * Draws through draw_generate_column_html() with the plugin style allowances on (see zamartz_allow_plugin_styles(), since 2.4.3).

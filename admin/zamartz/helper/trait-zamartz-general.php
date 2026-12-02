@@ -167,7 +167,10 @@ trait Zamartz_General
                 'type' => 'info',
                 'description' => __('Thank you in advance! <br>This helps us improve our products and hopefully keep the prices low.', 'woo-dis-comments-and-ratings'),
                 'btn_text' => __('Review Now', 'woo-dis-comments-and-ratings'),
-                'btn_link' => 'javascript:void(0)',
+                //A real link since 2.5.1, opened in a new tab; the script records the click on the side and never holds the link
+                'btn_link' => function_exists('get_zamartz_review_address') ? get_zamartz_review_address() : 'https://profiles.wordpress.org/zamartz/#content-plugins',
+                'btn_target' => '_blank',
+                'btn_rel' => 'noopener noreferrer',
                 'btn_class' => 'zamartz-review-now',
                 'data-params' => array(
                     'current_screen' => $current_screen,
@@ -182,7 +185,7 @@ trait Zamartz_General
      */
     public function zamartz_review_now_ajax()
     {
-        $refusal_reason = get_zamartz_admin_request_refusal(get_zamartz_posted_value('zamartz_nonce'), 'zamartz-review-now', is_zamartz_network_admin_request());
+        $refusal_reason = get_zamartz_admin_request_refusal(get_zamartz_posted_value('zamartz_nonce'), 'zamartz-review-now', zamartz_is_network_admin_request());
         if ($refusal_reason !== '') {
             echo wp_json_encode(array('status' => false, 'message' => get_zamartz_admin_refusal_message($refusal_reason)));
             wp_die();
@@ -375,7 +378,7 @@ trait Zamartz_General
         //Printed in place when the column is drawn (since 2.4.3), so every value is escaped where it is printed
         $second_column = function () use ($is_remove_ads) {
             //Review notice box, until this user closes it
-            if (!is_zamartz_dashboard_box_dismissed('review')) {
+            if (!zamartz_is_dashboard_box_dismissed('review')) {
                 $settings = $this->get_zamartz_review_notice_box_settings();
                 $settings['option_settings']['dismiss_key'] = 'review';
                 $settings['option_settings']['dismiss_label'] = __('Close the review request', 'woo-dis-comments-and-ratings');
@@ -384,7 +387,7 @@ trait Zamartz_General
 
             //News and offers from zamartz.com: only with the site's consent, or when this user asks for them
             if ($is_remove_ads !== true) {
-                if (is_zamartz_outside_content_allowed()) {
+                if (zamartz_is_outside_content_allowed()) {
                     $this->set_ads_feed_url();
                     $this->print_rss_feed();
                 } else {
@@ -392,7 +395,7 @@ trait Zamartz_General
                 }
 
                 //Paid addons notice box, until this user closes it
-                if (!is_zamartz_dashboard_box_dismissed('paid_addons')) {
+                if (!zamartz_is_dashboard_box_dismissed('paid_addons')) {
                     $settings = $this->get_paid_addons_notice_box_settings();
                     $settings['option_settings']['dismiss_key'] = 'paid_addons';
                     $settings['option_settings']['dismiss_label'] = __('Close the paid add-ons notice', 'woo-dis-comments-and-ratings');
@@ -737,7 +740,7 @@ trait Zamartz_General
      * Checks the capability and the nonce, then saves each submitted field
      * whose name starts with this plugin's prefix. Answers with the same JSON
      * as always (status, message, class), as text, because the shared script
-     * reads it with jQuery.parseJSON.
+     * reads it as JSON text.
      *
      * Since 2.4.1 it also leaves out, whatever is posted:
      * - fields drawn disabled or locked, when the plugin draws its section
@@ -748,7 +751,24 @@ trait Zamartz_General
      * - whatever the filter zamartz_admin_section_savable_fields_<section>
      *   removes. It receives option name => field definition (an empty array
      *   when the field is not known), the section slug and this object.
-     * With none of these, it saves exactly what it saved before.
+     *
+     * Since 2.5.0 it writes only what changed (see
+     * get_zamartz_setting_value_to_write(); every value is still cleaned by
+     * sanitize_zamartz_setting_value(), never a field's sanitize_callback):
+     * - a field posted as it is stored (compared before any cleaning, see
+     *   zamartz_is_posted_value_same_as_stored()) is not written, so an
+     *   untouched save leaves every option byte for byte as it was (a field
+     *   with nothing stored is written, as before);
+     * - a declared one-choice select whose stored choice is not among its
+     *   choices is drawn with that choice added, disabled, so nothing is
+     *   posted for it until another choice is picked, which is saved (since
+     *   2.5.2; 2.5.0 and 2.5.1 left it out whatever was posted); a
+     *   multi-select keeps such members;
+     * - in an array (rule set) option, the items posted as stored keep their
+     *   stored bytes and only edited items are cleaned.
+     * The answer is the same, including when nothing needed writing, except
+     * that since 2.5.2 it names the fields the person changed that the save
+     * left out (see get_zamartz_settings_saved_reply()).
      *
      * @since    1.0.0
      */
@@ -757,7 +777,7 @@ trait Zamartz_General
         $posted_fields = get_zamartz_posted_form_data();
 
         $nonce_value = isset($posted_fields['zamartz_settings_nonce']) && is_string($posted_fields['zamartz_settings_nonce']) ? $posted_fields['zamartz_settings_nonce'] : '';
-        $refusal_reason = get_zamartz_admin_request_refusal($nonce_value, 'zamartz-settings', is_zamartz_network_admin_request());
+        $refusal_reason = get_zamartz_admin_request_refusal($nonce_value, 'zamartz-settings', zamartz_is_network_admin_request());
         if ($refusal_reason !== '') {
             echo wp_json_encode(array('status' => false, 'message' => get_zamartz_admin_refusal_message($refusal_reason)));
             wp_die();
@@ -782,13 +802,18 @@ trait Zamartz_General
         $known_fields = array();
         $blocked_names = array();
         $blocked_ruleset_keys = array();
+        $declared_definitions = array();
         foreach (get_zamartz_declared_section_fields($section_slug) as $declared) {
             $field = $declared['field'];
             $field_name = isset($field['option_settings']['name']) && is_string($field['option_settings']['name']) ? $field['option_settings']['name'] : '';
             if ($field_name === '') {
                 continue;
             }
-            if (is_zamartz_field_save_blocked($field)) {
+            //Any definition of the name, for naming it in the reply (since 2.5.2)
+            if (!isset($declared_definitions[$field_name]) || $declared['key'] === '') {
+                $declared_definitions[$field_name] = $field;
+            }
+            if (zamartz_is_field_save_blocked($field)) {
                 if ($declared['key'] === '') {
                     $blocked_names[$field_name] = true;
                 } else {
@@ -800,22 +825,46 @@ trait Zamartz_General
         }
 
         $savable_fields = array();
+        $blocked_posted_names = array();
         foreach ($posted_fields as $key => $data) {
             $key = (string) $key;
-            if (!is_zamartz_option_name_allowed($key, $option_prefix) || (!empty($this->ignore_list) && in_array($key, $this->ignore_list)) || isset($blocked_names[$key])) {
+            if (!zamartz_is_option_name_allowed($key, $option_prefix) || (!empty($this->ignore_list) && in_array($key, $this->ignore_list))) {
+                continue;
+            }
+            if (isset($blocked_names[$key])) {
+                $blocked_posted_names[] = $key;
                 continue;
             }
             $savable_fields[$key] = isset($known_fields[$key]) ? $known_fields[$key] : array();
         }
+        $unfiltered_names = array_keys($savable_fields);
         $savable_fields = apply_filters("zamartz_admin_section_savable_fields_{$section_slug}", $savable_fields, $section_slug, $this);
         $savable_fields = is_array($savable_fields) ? $savable_fields : array();
 
+        //Since 2.5.0 only what changed is written, cleaned by sanitize_zamartz_setting_value() as before; it also has the reply's helpers (see zamartz-section-save-functions.php)
+        if (!function_exists('zamartz_save_changed_settings')) {
+            require_once __DIR__ . '/zamartz-section-save-functions.php';
+        }
+
+        /*
+         * Fields the person changed that this save does not take, named in the reply (since 2.5.2): a disabled or
+         * locked field posted, a name the savable-fields filter removed, a ruleset of a field disabled in that
+         * ruleset, and (below) a disabled choice posted. Only a changed stored value counts.
+         */
+        $left_out_names = array();
+        foreach (array_merge($blocked_posted_names, array_diff($unfiltered_names, array_map('strval', array_keys($savable_fields)))) as $key) {
+            if (zamartz_is_posted_value_changed($posted_fields[$key], get_zamartz_stored_setting(get_zamartz_setting_option_name($key, $option_prefix)))) {
+                $left_out_names[$key] = true;
+            }
+        }
+
         $error = false;
-        $message = __('Your settings have been saved.', 'woo-dis-comments-and-ratings');
-        $class = 'updated inline';
+        $message = '';
+        $class = 'error inline';
+        $entries = array();
         foreach ($posted_fields as $key => $data) {
             $key = (string) $key;
-            if (!array_key_exists($key, $savable_fields) || !is_zamartz_option_name_allowed($key, $option_prefix)) {
+            if (!array_key_exists($key, $savable_fields) || !zamartz_is_option_name_allowed($key, $option_prefix)) {
                 continue;
             }
             $field = is_array($savable_fields[$key]) ? $savable_fields[$key] : array();
@@ -827,6 +876,9 @@ trait Zamartz_General
             if (isset($blocked_ruleset_keys[$key]) && is_array($data)) {
                 $stored_value = get_option($option_name);
                 foreach ($blocked_ruleset_keys[$key] as $ruleset_key) {
+                    if (array_key_exists($ruleset_key, $data) && is_array($stored_value) && array_key_exists($ruleset_key, $stored_value) && !zamartz_is_posted_value_same_as_stored($data[$ruleset_key], $stored_value[$ruleset_key])) {
+                        $left_out_names[$key] = true;
+                    }
                     if (is_array($stored_value) && array_key_exists($ruleset_key, $stored_value)) {
                         $data[$ruleset_key] = $stored_value[$ruleset_key];
                     } else {
@@ -834,15 +886,26 @@ trait Zamartz_General
                     }
                 }
             }
-            if (isset($field['type']) && $field['type'] === 'select') {
-                $select_value = get_zamartz_select_value_to_save($field, $data, get_option($option_name));
-                if (!$select_value['save']) {
-                    continue;
-                }
-                $data = $select_value['value'];
-            }
+            $entries[] = array(
+                'option_name' => $option_name,
+                'field' => $field,
+                'value' => $data,
+            );
+        }
 
-            update_option($option_name, sanitize_zamartz_setting_value($data));
+        $option_keys = array();
+        foreach ($posted_fields as $key => $data) {
+            $option_keys[get_zamartz_setting_option_name((string) $key, $option_prefix)] = (string) $key;
+        }
+        foreach (get_zamartz_settings_save_plan($entries) as $planned) {
+            if (!empty($planned['is_disabled_choice_left_out']) && zamartz_is_posted_value_changed($planned['posted_value'], $planned['stored'])) {
+                $left_out_names[isset($option_keys[$planned['option_name']]) ? $option_keys[$planned['option_name']] : $planned['option_name']] = true;
+            }
+            $to_write = get_zamartz_setting_value_to_write($planned, false);
+            if (!$to_write['write']) {
+                continue;
+            }
+            update_option($planned['option_name'], $to_write['value']);
             if (isset($wpdb) && !empty($wpdb->last_error)) {
                 $error = true;
                 $message = __('There was a problem while updating the option data', 'woo-dis-comments-and-ratings');
@@ -851,13 +914,22 @@ trait Zamartz_General
             }
         }
 
-        echo wp_json_encode(
-            array(
-                'status' => !$error,
+        if ($error) {
+            $reply = array(
+                'status' => false,
                 'message' => '<p><strong>' . esc_html($message) . '</strong></p>',
                 'class' => $class
-            )
-        );
+            );
+        } else {
+            $left_out_titles = array();
+            foreach (array_keys($left_out_names) as $key) {
+                $key = (string) $key;
+                $definition = isset($declared_definitions[$key]) ? $declared_definitions[$key] : (isset($savable_fields[$key]) && is_array($savable_fields[$key]) ? $savable_fields[$key] : array());
+                $left_out_titles[] = get_zamartz_field_title_for_reply($definition, $key);
+            }
+            $reply = get_zamartz_settings_saved_reply($left_out_titles);
+        }
+        echo wp_json_encode($reply);
         wp_die();
     }
 
@@ -872,7 +944,7 @@ trait Zamartz_General
      */
     public function zamartz_deactitvate_plugin()
     {
-        $is_network_admin = is_zamartz_network_admin_request();
+        $is_network_admin = zamartz_is_network_admin_request();
         $deactivate_capability = $is_network_admin ? 'manage_network_plugins' : 'deactivate_plugins';
         $refusal_reason = get_zamartz_admin_request_refusal(get_zamartz_posted_value('zamartz_nonce'), 'zamartz-deactivate-plugin', $is_network_admin, array($deactivate_capability));
         if ($refusal_reason !== '') {

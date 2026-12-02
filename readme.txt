@@ -6,7 +6,7 @@ Tested up to: 7.1
 Requires PHP: 7.4
 WC requires at least: 11.3
 WC tested up to: 11.3
-Stable tag: 4.1.2
+Stable tag: 4.1.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,11 @@ From version 4.0.0 the paid features are in a separate paid add-on. Your license
 
 == Changelog ==
 
+= 4.1.3 =
+
+* Improved: a comment thread placement chosen with the paid add-on is shown by its name, not as a code, while the add-on is not active, and it is kept.
+* Maintenance and compatibility improvements.
+
 = 4.1.2 =
 
 * Improved: product comment threads follow your Disqus shortname exactly as you entered it, capital letters included, as in version 3. If comments from before version 4.0 are not showing, re-enter your shortname with its capital letters under ZAMARTZ > Settings > Plugins. Comments added on such a site while it ran 4.0.0 to 4.1.1 stay in your Disqus account under the lower-case shortname.
@@ -82,13 +87,12 @@ From version 4.0.0 the paid features are in a separate paid add-on. Your license
 * Improved: removing the plugin keeps its settings while another copy is installed.
 * Maintenance and compatibility improvements.
 
-= 4.1.1 =
-
-* Maintenance and compatibility improvements; no change in how the plugin works.
-
 Older versions: see changelog.txt in the plugin's folder.
 
 == Upgrade Notice ==
+
+= 4.1.3 =
+Maintenance and compatibility improvements. No action needed.
 
 = 4.1.2 =
 Comment threads follow your Disqus shortname exactly as entered, as in version 3. If comments from before 4.0 are not showing, re-enter your shortname with its capital letters under ZAMARTZ > Settings > Plugins.

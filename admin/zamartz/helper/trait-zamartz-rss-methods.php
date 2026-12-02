@@ -458,7 +458,7 @@ trait Zamartz_RSS_Methods
     private function get_rss_feed_accordion()
     {
         //Nothing is asked of zamartz.com without the site's consent or this user's request
-        if (!is_zamartz_outside_content_allowed()) {
+        if (!zamartz_is_outside_content_allowed()) {
             return null;
         }
 
